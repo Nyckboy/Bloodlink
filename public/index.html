@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BloodLink — Real-Time Blood Donation &amp; Stock Network for Morocco</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#DC2626',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#FEE2E2',
+            'on-primary-container': '#7F1D1D',
+            'secondary': '#0F172A',
+            'on-secondary': '#FFFFFF',
+            'secondary-container': '#F1F5F9',
+            'on-secondary-container': '#1E293B',
+            'success': '#10B981',
+            'on-success': '#FFFFFF',
+            'success-container': '#ECFDF5',
+            'on-success-container': '#065F46',
+            'warning': '#F59E0B',
+            'on-warning': '#0F172A',
+            'warning-container': '#FFFBEB',
+            'on-warning-container': '#92400E',
+            'error': '#DC2626',
+            'on-error': '#FFFFFF',
+            'error-container': '#FEE2E2',
+            'on-error-container': '#7F1D1D',
+            'surface': '#FFFFFF',
+            'on-surface': '#0F172A',
+            'surface-container-low': '#F8FAFC',
+            'surface-container': '#F1F5F9',
+            'surface-container-high': '#E2E8F0',
+            'on-surface-variant': '#475569',
+            'outline': '#64748B',
+            'outline-variant': '#E2E8F0',
+          },
+          fontFamily: {
+            'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Red Hat Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    html { scroll-behavior: smooth; }
+
+    /* Zero-specificity fallback modal/form styles when external CDN is slow or blocked */
+    :where(.bl-modal) {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 9999;
+      background-color: rgba(15, 23, 42, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    :where(.bl-drawer) {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 9999;
+      background-color: rgba(15, 23, 42, 0.45);
+      justify-content: flex-end;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    :where(.bl-modal-card) {
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 512px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 24px;
+      position: relative;
+      box-sizing: border-box;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+    }
+    :where(.bl-modal-card input[type="text"], .bl-modal-card input[type="email"], .bl-modal-card input[type="password"], .bl-modal-card input[type="tel"], .bl-modal-card input[type="date"], .bl-modal-card input[type="number"], .bl-modal-card select) {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+    :where(.bl-modal-card button[type="submit"]) {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background-color: #dc2626;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    :where(#authTabs) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background-color: #f1f5f9;
+      padding: 4px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      border: 1px solid #e2e8f0;
+    }
+    :where(#regNextBtn) {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background-color: #dc2626;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== 1. PUBLIC LANDING PAGE ==================== -->
+  <div id="landingPage" class="flex-1 flex flex-col">
+    <!-- Clinical Urgency Strip -->
+    <div class="bg-secondary text-on-secondary text-xs py-2 px-4 text-center border-b border-secondary">
+      <span class="opacity-80">Morocco national blood reserves currently cover</span>
+      <strong class="font-semibold text-white"> 3–4 days</strong>
+      <span class="opacity-80"> (WHO target: 7 days) &middot; </span>
+      <strong class="font-semibold text-white">1,000 donors needed daily</strong>
+    </div>
+
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="#top" class="flex items-center gap-2.5 shrink-0">
+          <span class="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">water_drop</span>
+          </span>
+          <span class="font-headline text-lg font-bold text-on-surface tracking-tight">BloodLink</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-on-surface-variant">
+          <a href="#problem" class="hover:text-on-surface transition-colors">Why BloodLink</a>
+          <a href="#portals" class="hover:text-on-surface transition-colors">Donors &amp; Centers</a>
+          <a href="#privacy" class="hover:text-on-surface transition-colors">Privacy (CNDP)</a>
+        </nav>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" onclick="openAuth('login', 'DONOR')" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">
+            Sign In
+          </button>
+          <button type="button" onclick="openAuth('register', 'DONOR')" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">
+            Become a Donor
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1">
+      <!-- HERO SECTION: HOOK + INTERACTIVE DISPATCH PROOF -->
+      <section class="bg-surface border-b border-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <!-- Left: Hook & Copy -->
+          <div class="lg:col-span-6 flex flex-col gap-5">
+            <div class="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+              Morocco &middot; Real-Time Transfusion Coordination
+            </div>
+
+            <h1 class="font-display text-4xl sm:text-5xl lg:text-[52px] font-extrabold text-on-surface tracking-tight leading-[1.06]">
+              A WhatsApp forward shouldn't decide who gets blood in time.
+            </h1>
+
+            <p class="text-base sm:text-lg text-on-surface-variant max-w-xl leading-relaxed">
+              When a Moroccan hospital runs low on blood, families broadcast urgent messages to thousands of incompatible contacts. BloodLink links transfusion center stock directly to verified, ABO/Rh-compatible donors within 5 to 20 km—quietly, privately, and in minutes.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button type="button" onclick="openAuth('register', 'DONOR')" class="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">
+                <span>Register as a Donor — 60 sec</span>
+                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </button>
+              <button type="button" onclick="openAuth('register', 'CENTER_AGENT')" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-surface text-on-surface border border-outline-variant text-sm font-semibold hover:bg-surface-container-low cursor-pointer">
+                <span>Partner Blood Center</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-outline font-medium">
+              <span class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px] text-success">check_circle</span>
+                100% free &amp; voluntary
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px] text-success">lock</span>
+                Law 09-08 (CNDP) private
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px] text-success">my_location</span>
+                Only distance shared, never GPS
+              </span>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Product UI Comparison (Today vs BloodLink) -->
+          <div class="lg:col-span-6 space-y-3">
+            <!-- Before (Muted WhatsApp Chaos) -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-xl p-4 opacity-85">
+              <div class="flex items-center justify-between text-xs text-outline mb-2">
+                <span class="font-semibold uppercase tracking-wider">Without BloodLink · Unfiltered Broadcast</span>
+                <span class="font-mono text-primary font-semibold">0 confirmed bags</span>
+              </div>
+              <div class="bg-surface border border-outline-variant rounded-lg p-3 text-xs text-on-surface-variant italic">
+                "URGENT!! Need O− blood at CHU Ibn Sina right now please forward to all groups!!"
+              </div>
+              <div class="mt-2 flex items-center gap-4 text-[11px] text-outline">
+                <span>4,200 people reached</span>
+                <span>&middot;</span>
+                <span>91% incompatible blood types</span>
+                <span>&middot;</span>
+                <span>Center has no arrival visibility</span>
+              </div>
+            </div>
+
+            <!-- With BloodLink (Interactive Live Match Preview) -->
+            <div class="bg-surface border-2 border-secondary rounded-xl p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+                <div>
+                  <div class="text-xs font-mono uppercase tracking-wider text-primary font-semibold">With BloodLink · Automated Dispatch</div>
+                  <div class="text-sm font-bold text-on-surface mt-0.5">CRTS Rabat-Salé-Kénitra</div>
+                </div>
+                <!-- Interactive Blood Selector -->
+                <div class="flex items-center gap-1 bg-surface-container p-1 rounded-lg border border-outline-variant" role="tablist" aria-label="Simulate blood type dispatch">
+                  <button type="button" onclick="previewDispatch('O-')" data-preview="O-" class="hero-blood-tab px-2.5 py-1 rounded font-mono text-xs font-bold bg-primary text-on-primary cursor-pointer">O−</button>
+                  <button type="button" onclick="previewDispatch('B-')" data-preview="B-" class="hero-blood-tab px-2.5 py-1 rounded font-mono text-xs font-bold text-on-surface-variant hover:text-on-surface cursor-pointer">B−</button>
+                  <button type="button" onclick="previewDispatch('A+')" data-preview="A+" class="hero-blood-tab px-2.5 py-1 rounded font-mono text-xs font-bold text-on-surface-variant hover:text-on-surface cursor-pointer">A+</button>
+                </div>
+              </div>
+
+              <div id="heroDispatchBody" class="py-4 space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="text-xs text-outline">Detected Inventory</span>
+                    <div class="text-lg font-extrabold text-on-surface tabular-nums">7 / 25 bags <span class="text-xs font-semibold text-primary ml-1">(Critical threshold)</span></div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-xs font-semibold">Auto-Alert Ready</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant">
+                    <div class="text-[11px] text-outline">Eligible Matches</div>
+                    <div class="font-mono text-base font-bold text-on-surface tabular-nums mt-0.5">142 donors</div>
+                  </div>
+                  <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant">
+                    <div class="text-[11px] text-outline">Alert Radius</div>
+                    <div class="font-mono text-base font-bold text-on-surface tabular-nums mt-0.5">Within 10 km</div>
+                  </div>
+                  <div class="p-3 rounded-lg bg-success-container border border-outline-variant">
+                    <div class="text-[11px] text-on-success-container">Confirmed En Route</div>
+                    <div class="font-mono text-base font-bold text-on-success-container tabular-nums mt-0.5">4 / 5 units</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-xs text-on-surface-variant">
+                <span>Zero spam sent to incompatible donors</span>
+                <button type="button" onclick="openAuth('login', 'DONOR')" class="font-semibold text-primary hover:underline cursor-pointer">Try Demo Account &rarr;</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: THE CLINICAL REALITY & BENCHMARK -->
+      <section id="problem" class="bg-surface-container-low border-b border-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <!-- Left: Real Moroccan Context -->
+          <div class="lg:col-span-5 space-y-6">
+            <div>
+              <div class="font-mono text-xs font-semibold uppercase tracking-wider text-primary">The Reality on the Ground</div>
+              <h2 class="font-headline text-3xl font-bold text-on-surface tracking-tight mt-2">
+                Blood expires in days. Delays cost lives.
+              </h2>
+              <p class="text-sm text-on-surface-variant mt-3 leading-relaxed">
+                With only 0.92% of the Moroccan population donating regularly (339,579 donations in 2022), transfusion centers operate on razor-thin safety margins.
+              </p>
+            </div>
+
+            <div class="divide-y divide-outline-variant border-y border-outline-variant">
+              <div class="py-4 flex items-baseline justify-between gap-4">
+                <span class="font-display text-2xl font-extrabold text-on-surface tabular-nums">400 bags / day</span>
+                <span class="text-xs text-on-surface-variant text-right">Daily demand in Casablanca alone</span>
+              </div>
+              <div class="py-4 flex items-baseline justify-between gap-4">
+                <span class="font-display text-2xl font-extrabold text-primary tabular-nums">5 days</span>
+                <span class="text-xs text-on-surface-variant text-right">Maximum shelf life of platelets (42d for RBCs)</span>
+              </div>
+              <div class="py-4 flex items-baseline justify-between gap-4">
+                <span class="font-display text-2xl font-extrabold text-on-surface tabular-nums">3–4 days</span>
+                <span class="text-xs text-on-surface-variant text-right">Current stock coverage vs. 7 days WHO norm</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Factual Comparison Table -->
+          <div class="lg:col-span-7 bg-surface border border-outline-variant rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-outline-variant">
+              <h3 class="text-sm font-bold text-on-surface">How BloodLink compares to existing channels</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-surface-container-low border-b border-outline-variant text-xs font-semibold text-on-surface-variant">
+                  <tr>
+                    <th class="px-5 py-3">Capability</th>
+                    <th class="px-5 py-3">WhatsApp / Social</th>
+                    <th class="px-5 py-3">Classic Apps</th>
+                    <th class="px-5 py-3 bg-primary-container/50 text-on-primary-container">BloodLink</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant text-xs">
+                  <tr>
+                    <td class="px-5 py-3.5 font-semibold text-on-surface">ABO/Rh Compatibility Filter</td>
+                    <td class="px-5 py-3.5 text-outline">None</td>
+                    <td class="px-5 py-3.5 text-outline">Not targeted</td>
+                    <td class="px-5 py-3.5 bg-primary-container/20 font-semibold text-on-surface">Exact ABO/Rh matching</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3.5 font-semibold text-on-surface">Distance Targeting</td>
+                    <td class="px-5 py-3.5 text-outline">None</td>
+                    <td class="px-5 py-3.5 text-outline">Nearest center only</td>
+                    <td class="px-5 py-3.5 bg-primary-container/20 font-semibold text-on-surface">Donor-chosen radius (5/10/20 km)</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3.5 font-semibold text-on-surface">Direct Center Stock Link</td>
+                    <td class="px-5 py-3.5 text-outline">None</td>
+                    <td class="px-5 py-3.5 text-outline">Disconnected</td>
+                    <td class="px-5 py-3.5 bg-primary-container/20 font-semibold text-on-surface">Auto-triggered below threshold</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3.5 font-semibold text-on-surface">Real-Time Response Tracking</td>
+                    <td class="px-5 py-3.5 text-outline">Unknown</td>
+                    <td class="px-5 py-3.5 text-outline">Manual</td>
+                    <td class="px-5 py-3.5 bg-primary-container/20 font-semibold text-on-surface">Live donor ETA &amp; bag confirmation</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3.5 font-semibold text-on-surface">Eligibility Auto-Cooldown</td>
+                    <td class="px-5 py-3.5 text-outline">None</td>
+                    <td class="px-5 py-3.5 text-outline">One-time quiz</td>
+                    <td class="px-5 py-3.5 bg-primary-container/20 font-semibold text-on-surface">56-day auto-recalculation</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: TWO PORTALS, ONE CONTINUOUS CHAIN -->
+      <section id="portals" class="bg-surface border-b border-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 py-16">
+          <div class="max-w-2xl mb-10">
+            <div class="font-mono text-xs font-semibold uppercase tracking-wider text-primary">Built for Both Sides</div>
+            <h2 class="font-headline text-3xl font-bold text-on-surface tracking-tight mt-2">
+              Designed for donors who want zero noise, and centers that need certainty.
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Donor Portal Pitch -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-xl p-7 flex flex-col justify-between gap-6">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <span class="font-mono text-xs font-semibold uppercase tracking-wider text-on-surface-variant">For Voluntary Donors</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container text-xs font-semibold">56-Day Safety Tracker</span>
+                </div>
+                <h3 class="font-headline text-xl font-bold text-on-surface">Only get alerted when your blood type is needed nearby.</h3>
+                <ul class="mt-4 space-y-2.5 text-sm text-on-surface-variant">
+                  <li class="flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-primary mt-0.5">check</span>
+                    <span>Choose how far you can travel: <strong>5 km, 10 km, or 20 km</strong>.</span>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-primary mt-0.5">check</span>
+                    <span>Automatic medical eligibility check (18–65 yrs, ≥ 50 kg, recovery interval).</span>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-primary mt-0.5">check</span>
+                    <span>Accept with one tap, get center directions, and build verified donation history.</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="pt-2 flex items-center gap-3">
+                <button type="button" onclick="openAuth('register', 'DONOR')" class="px-5 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">
+                  Create Donor Account
+                </button>
+                <button type="button" onclick="openAuth('login', 'DONOR')" class="text-sm font-semibold text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Sign In &rarr;
+                </button>
+              </div>
+            </div>
+
+            <!-- Center Portal Pitch -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-xl p-7 flex flex-col justify-between gap-6">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <span class="font-mono text-xs font-semibold uppercase tracking-wider text-on-surface-variant">For CRTS &amp; Hospitals</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant text-on-surface text-xs font-semibold">8-Group Live Stock</span>
+                </div>
+                <h3 class="font-headline text-xl font-bold text-on-surface">Turn low stock into confirmed donor arrivals in one click.</h3>
+                <ul class="mt-4 space-y-2.5 text-sm text-on-surface-variant">
+                  <li class="flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-secondary mt-0.5">check</span>
+                    <span>Monitor all 8 ABO/Rh reserves against your 7-day safety threshold.</span>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-secondary mt-0.5">check</span>
+                    <span>Pre-filled urgent alerts dispatched automatically to matching local donors.</span>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-secondary mt-0.5">check</span>
+                    <span>On-site donor check-in automatically updates bag inventory and closes covered requests.</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="pt-2 flex items-center gap-3">
+                <button type="button" onclick="openAuth('register', 'CENTER_AGENT')" class="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary text-sm font-semibold hover:opacity-90 cursor-pointer">
+                  Register Transfusion Center
+                </button>
+                <button type="button" onclick="openAuth('login', 'CENTER_AGENT')" class="text-sm font-semibold text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Center Sign In &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: PRIVACY & CNDP TRUST BAR -->
+      <section id="privacy" class="bg-surface border-b border-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div>
+            <div class="font-mono text-xs font-semibold text-success uppercase tracking-wider">Law 09-08 &middot; CNDP</div>
+            <h3 class="text-base font-bold text-on-surface mt-1.5">Exact GPS is never shared</h3>
+            <p class="text-sm text-on-surface-variant mt-1.5">Blood centers only see your approximate distance (e.g., "3.2 km away"), never your home address or live coordinates.</p>
+          </div>
+          <div>
+            <div class="font-mono text-xs font-semibold text-on-surface uppercase tracking-wider">Admin Audit (UC6)</div>
+            <h3 class="text-base font-bold text-on-surface mt-1.5">Verified medical centers only</h3>
+            <p class="text-sm text-on-surface-variant mt-1.5">Every hospital and CRTS unit is manually verified by National Administrators before it can send a single donor alert.</p>
+          </div>
+          <div>
+            <div class="font-mono text-xs font-semibold text-primary uppercase tracking-wider">Clinical Safety</div>
+            <h3 class="text-base font-bold text-on-surface mt-1.5">Automatic health safeguards</h3>
+            <p class="text-sm text-on-surface-variant mt-1.5">Age (18–65), weight (≥ 50 kg), and the mandatory 56-day recovery window are enforced automatically after every confirmed donation.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: HIGH-CONTRAST CLOSING HOOK -->
+      <section class="bg-secondary text-on-secondary">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div class="max-w-xl">
+            <h2 class="font-display text-3xl font-extrabold tracking-tight">
+              Your blood type could be the exact bag a hospital is missing today.
+            </h2>
+            <p class="text-sm text-slate-300 mt-2">
+              Create your BloodLink donor profile in 60 seconds, or sign in with the pre-configured demo accounts to explore all three portals.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-3 shrink-0">
+            <button type="button" onclick="openAuth('register', 'DONOR')" class="px-6 py-3 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">
+              Become a Donor
+            </button>
+            <button type="button" onclick="openAuth('login', 'DONOR')" class="px-5 py-3 rounded-lg bg-white/10 text-white border border-white/20 text-sm font-semibold hover:bg-white/20 cursor-pointer">
+              Explore Demo Portals
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-surface py-6 border-t border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-outline">
+        <div><strong class="text-on-surface">BloodLink</strong> &middot; Real-Time Blood Donation &amp; Stock Network for Morocco</div>
+        <div>Privacy &amp; Data Protection (Law 09-08, CNDP) &middot; JWT &amp; Bcrypt Security</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== 2. AUTHENTICATED APP SHELL (SIDEBAR + TOPBAR) ==================== -->
+  <div id="appShell" class="hidden min-h-screen flex bg-surface-container-low">
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="w-64 bg-surface border-r border-outline-variant hidden md:flex md:sticky md:top-0 md:h-screen flex-col justify-between shrink-0">
+      <div>
+        <div class="h-16 px-5 border-b border-outline-variant flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">water_drop</span>
+          </span>
+          <div>
+            <div class="font-headline text-base font-bold text-on-surface leading-tight">BloodLink</div>
+            <div id="sidebarUnitSubtitle" class="text-[11px] font-medium text-outline">Portal</div>
+          </div>
+        </div>
+
+        <nav id="sidebarNav" class="p-3 space-y-1">
+          <!-- Dynamically populated per role -->
+        </nav>
+      </div>
+
+      <!-- Sidebar User Footer -->
+      <div class="p-4 border-t border-outline-variant">
+        <div class="flex items-center gap-3 mb-3">
+          <div id="sidebarAvatar" class="w-9 h-9 rounded-full bg-secondary text-on-secondary flex items-center justify-center text-xs font-bold shrink-0">BL</div>
+          <div class="min-w-0">
+            <div id="sidebarUserName" class="text-sm font-semibold text-on-surface truncate">User</div>
+            <div id="sidebarUserRole" class="text-xs text-outline truncate">Role</div>
+          </div>
+        </div>
+        <button type="button" onclick="handleLogout()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">logout</span>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-16 bg-surface border-b border-outline-variant px-4 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <h1 id="topBarTitle" class="font-headline text-lg font-bold text-on-surface">Dashboard</h1>
+        </div>
+
+        <div class="flex items-center gap-3 relative">
+          <span id="topBarRoleBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-secondary-container text-xs font-semibold border border-outline-variant">
+            Role
+          </span>
+          <div class="relative">
+            <button type="button" onclick="toggleNotifications()" class="w-9 h-9 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low relative cursor-pointer" title="Notifications">
+              <span class="material-symbols-outlined text-[19px]">notifications</span>
+              <span id="notifDot" class="hidden w-2 h-2 rounded-full bg-primary absolute top-2 right-2"></span>
+            </button>
+            <div id="notifPopover" class="hidden absolute right-0 mt-2 w-80 bg-surface border border-outline-variant rounded-xl shadow-xl z-40 overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+                <span class="text-xs font-bold text-on-surface">Notifications</span>
+                <button type="button" onclick="refreshActiveWorkspace()" class="text-[11px] font-semibold text-primary hover:underline cursor-pointer">Refresh</button>
+              </div>
+              <div id="notifList" class="divide-y divide-outline-variant max-h-72 overflow-y-auto text-xs"></div>
+            </div>
+          </div>
+          <div id="topBarQuickAction"></div>
+          <button type="button" id="topBarLogoutBtn" onclick="handleLogout()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant bg-surface text-xs font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]">logout</span>
+            <span>Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <main class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <div id="workspaceToast" class="hidden p-3.5 rounded-lg border text-sm font-medium"></div>
+
+        <!-- ===== CENTER AGENT WORKSPACE ===== -->
+        <div id="centerWorkspace" class="hidden space-y-6">
+          <div id="centerPendingNotice" class="hidden p-4 rounded-xl bg-warning-container border border-warning text-on-warning-container text-sm">
+            <strong>Pending Admin Verification (UC6):</strong> Your center is awaiting verification by the National Admin. You can preview the workspace below.
+          </div>
+
+          <!-- 8 Blood Stock Cards Grid -->
+          <section>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="font-headline text-lg font-bold text-on-surface">Live ABO/Rh Blood Stock</h2>
+                <p class="text-xs text-on-surface-variant">Real-time inventory vs. 7-day safety stock target. Cards below threshold trigger pre-filled requests.</p>
+              </div>
+              <div class="flex items-center gap-4 text-xs font-medium text-on-surface-variant">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success"></span> Healthy</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-warning"></span> Low</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-primary"></span> Critical</span>
+              </div>
+            </div>
+
+            <div id="centerStockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <!-- Populated via JS -->
+            </div>
+          </section>
+
+          <!-- Active Urgent Requests Table -->
+          <section class="bg-surface border border-outline-variant rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-headline text-base font-bold text-on-surface">Active Urgent Requests</h2>
+                <p class="text-xs text-on-surface-variant">Track notified donors, real-time acceptances, and confirm on-site donations.</p>
+              </div>
+              <button type="button" onclick="openCreateRequestModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">add</span>
+                <span>New Urgent Request</span>
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-surface-container-low border-b border-outline-variant text-xs font-semibold text-on-surface-variant uppercase">
+                  <tr>
+                    <th class="px-5 py-3">Blood Type</th>
+                    <th class="px-5 py-3">Urgency</th>
+                    <th class="px-5 py-3">Deadline</th>
+                    <th class="px-5 py-3">Notified Donors</th>
+                    <th class="px-5 py-3">Accepted vs. Needed</th>
+                    <th class="px-5 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="centerRequestsBody" class="divide-y divide-outline-variant">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Center Donation Log -->
+          <section id="centerDonationLogSection" class="bg-surface border border-outline-variant rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-base font-bold text-on-surface">Recent Confirmed Donations</h2>
+                <p class="text-xs text-on-surface-variant">Completed collections verified on site at your transfusion center.</p>
+              </div>
+              <span id="centerDonationLogCount" class="text-xs font-semibold text-outline">0 logged</span>
+            </div>
+            <div id="centerDonationLogBody" class="divide-y divide-outline-variant">
+              <!-- Populated via JS -->
+            </div>
+          </section>
+        </div>
+
+        <!-- ===== DONOR WORKSPACE ===== -->
+        <div id="donorWorkspace" class="hidden space-y-6">
+          <!-- Eligibility Status Banner + Availability & Radius -->
+          <section id="donorEligibilityCard" class="bg-surface border border-outline-variant rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="flex items-start gap-4">
+              <div id="donorEligIconWrap" class="w-11 h-11 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                <span id="donorEligIcon" class="material-symbols-outlined text-[22px]">check_circle</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 id="donorEligTitle" class="font-headline text-base font-bold text-on-surface">Eligible to Donate</h2>
+                  <span id="donorEligLastDon" class="text-xs text-outline font-mono"></span>
+                </div>
+                <p id="donorEligDesc" class="text-sm text-on-surface-variant mt-0.5">You are cleared to respond to compatible urgent alerts.</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 border-outline-variant">
+              <label class="flex items-center gap-2.5 text-sm font-semibold text-on-surface cursor-pointer">
+                <span>Available for Alerts</span>
+                <input type="checkbox" id="donorAvailToggle" onchange="toggleDonorAvailability(this.checked)" class="w-5 h-5 rounded border-outline-variant text-success focus:ring-success cursor-pointer">
+              </label>
+
+              <div class="flex items-center gap-1 bg-surface-container p-1 rounded-lg border border-outline-variant">
+                <button type="button" onclick="updateDonorRadius(5)" class="radius-pill px-3 py-1 rounded text-xs font-mono font-semibold cursor-pointer" data-radius="5">5 km</button>
+                <button type="button" onclick="updateDonorRadius(10)" class="radius-pill px-3 py-1 rounded text-xs font-mono font-semibold cursor-pointer" data-radius="10">10 km</button>
+                <button type="button" onclick="updateDonorRadius(20)" class="radius-pill px-3 py-1 rounded text-xs font-mono font-semibold cursor-pointer" data-radius="20">20 km</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Urgent Alert Nearby -->
+          <section>
+            <h2 class="font-headline text-base font-bold text-on-surface mb-3">Urgent Alert Nearby</h2>
+            <div id="donorAlertsContainer" class="space-y-3">
+              <!-- Populated via JS -->
+            </div>
+          </section>
+
+          <!-- Donation History & Earned Badges -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section class="bg-surface border border-outline-variant rounded-xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-headline text-base font-bold text-on-surface">Donation History</h2>
+                <span id="donorHistoryCount" class="text-xs font-semibold text-on-surface-variant">0 donations</span>
+              </div>
+              <div id="donorHistoryList" class="divide-y divide-outline-variant">
+                <!-- Populated via JS -->
+              </div>
+            </section>
+
+            <section class="bg-surface border border-outline-variant rounded-xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-headline text-base font-bold text-on-surface">Earned Badges</h2>
+                <span id="donorBadgesCount" class="text-xs font-semibold text-on-surface-variant">0 Unlocked</span>
+              </div>
+              <div id="donorBadgesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Populated via JS -->
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ===== ADMIN PORTAL WORKSPACE ===== -->
+        <div id="adminWorkspace" class="hidden space-y-6">
+          <!-- Global KPIs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-surface border border-outline-variant rounded-xl p-5">
+              <div class="text-xs font-semibold text-on-surface-variant uppercase">Total Active Donors</div>
+              <div id="adminKpiDonors" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">48,290</div>
+              <div class="text-xs text-success font-medium mt-1">+4.2% this month</div>
+            </div>
+            <div class="bg-surface border border-outline-variant rounded-xl p-5">
+              <div class="text-xs font-semibold text-on-surface-variant uppercase">Verified Centers</div>
+              <div id="adminKpiCenters" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">16</div>
+              <div class="text-xs text-outline mt-1">Across 12 Moroccan regions</div>
+            </div>
+            <div class="bg-surface border border-outline-variant rounded-xl p-5">
+              <div class="text-xs font-semibold text-on-surface-variant uppercase">Fulfilled Requests (30d)</div>
+              <div id="adminKpiFulfilled" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">1,428</div>
+              <div class="text-xs text-success font-medium mt-1">94.2% on-time fulfillment</div>
+            </div>
+            <div class="bg-surface border border-outline-variant rounded-xl p-5">
+              <div class="text-xs font-semibold text-on-surface-variant uppercase">National Stock Health</div>
+              <div id="adminKpiHealth" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">78.4%</div>
+              <div class="text-xs text-warning font-medium mt-1">5.5 days avg. vs 7-day WHO target</div>
+            </div>
+          </div>
+
+          <!-- National Stock Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <section class="lg:col-span-7 bg-surface border border-outline-variant rounded-xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="font-headline text-base font-bold text-on-surface">National Stock by Blood Type</h2>
+                  <p class="text-xs text-outline">Percentage of 7-day WHO safety stock target</p>
+                </div>
+                <span class="font-mono text-xs text-outline">Target: 100%</span>
+              </div>
+              <div id="adminBloodChart" class="grid grid-cols-8 gap-2.5 items-end h-44 pt-4 border-b border-outline-variant pb-2">
+                <!-- Populated via JS -->
+              </div>
+            </section>
+
+            <section class="lg:col-span-5 bg-surface border border-outline-variant rounded-xl p-5">
+              <div class="mb-4">
+                <h2 class="font-headline text-base font-bold text-on-surface">Regional Reserve Health</h2>
+                <p class="text-xs text-outline">Aggregate stock coverage across major regions</p>
+              </div>
+              <div id="adminRegionalBars" class="space-y-4">
+                <!-- Populated via JS -->
+              </div>
+            </section>
+          </div>
+
+          <!-- Center Validation Queue -->
+          <section class="bg-surface border border-outline-variant rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-base font-bold text-on-surface">Center Validation Queue</h2>
+                <p class="text-xs text-outline">Verify regional hospitals and CRTS centers before granting alert-publishing access (UC6).</p>
+              </div>
+              <span id="adminPendingBadge" class="px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container text-xs font-semibold">0 Pending</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-surface-container-low border-b border-outline-variant text-xs font-semibold text-on-surface-variant uppercase">
+                  <tr>
+                    <th class="px-5 py-3">Center / Hospital Name</th>
+                    <th class="px-5 py-3">Address</th>
+                    <th class="px-5 py-3">GPS Coordinates</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Verification Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminCentersBody" class="divide-y divide-outline-variant">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Audit Logs -->
+          <section id="adminAuditSection" class="bg-surface border border-outline-variant rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-base font-bold text-on-surface">System Audit Logs</h2>
+                <p class="text-xs text-outline">Real-time ledger of registrations, stock changes, alerts, donations, and validations.</p>
+              </div>
+              <button type="button" onclick="loadAdminWorkspace()" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Refresh Logs</button>
+            </div>
+            <div id="adminAuditBody" class="divide-y divide-outline-variant">
+              <!-- Populated via JS -->
+            </div>
+          </section>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS & DRAWERS ==================== -->
+
+  <!-- AUTHENTICATION MODAL -->
+  <div id="authModal" class="bl-modal fixed inset-0 z-50 bg-secondary/50 backdrop-blur-sm hidden items-center justify-center p-4" style="display: none;" role="dialog" aria-modal="true">
+    <div class="bl-modal-card bg-surface border border-outline-variant rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-6 lg:p-8 relative shadow-2xl">
+      <button type="button" onclick="closeAuth()" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+
+      <div id="authTabs" class="grid grid-cols-2 bg-surface-container p-1 rounded-lg mb-5 border border-outline-variant">
+        <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-md text-sm font-semibold cursor-pointer bg-surface text-on-surface shadow-sm">Sign In</button>
+        <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-md text-sm font-semibold cursor-pointer text-on-surface-variant">Create Account</button>
+      </div>
+
+      <div id="authAlert" class="hidden mb-4 p-3 rounded-lg border text-sm"></div>
+
+      <!-- LOGIN VIEW -->
+      <div id="loginView">
+        <h2 class="font-headline text-xl font-bold text-on-surface">Sign in to BloodLink</h2>
+        <p class="text-sm text-on-surface-variant mt-1 mb-5">Access your Donor, Center Agent, or National Admin portal.</p>
+
+        <form id="loginForm" onsubmit="handleLogin(event)" novalidate class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" required placeholder="name@bloodlink.ma" autocomplete="email" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="loginPassword">Password</label>
+            <div class="relative">
+              <input type="password" id="loginPassword" required placeholder="Enter password" autocomplete="current-password" class="w-full rounded-lg border-outline-variant text-sm pr-16 focus:border-primary focus:ring-primary">
+              <button type="button" onclick="togglePassword('loginPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-outline hover:text-on-surface cursor-pointer">Show</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <label class="flex items-center gap-2 text-on-surface-variant cursor-pointer">
+              <input type="checkbox" id="loginRemember" class="rounded border-outline-variant text-primary focus:ring-primary">
+              <span>Stay signed in (30 days)</span>
+            </label>
+            <button type="button" onclick="showForgotView()" class="font-semibold text-primary hover:underline cursor-pointer">Forgot password?</button>
+          </div>
+
+          <button type="submit" id="loginBtn" class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">Sign In</button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-outline-variant flex items-center justify-between flex-wrap gap-2 text-xs text-outline">
+          <span>Quick Demo Login:</span>
+          <div class="flex gap-3">
+            <button type="button" onclick="fillDemo('donneur@bloodlink.ma', 'BloodLink2026!')" class="text-primary font-semibold hover:underline cursor-pointer">Donor (O−)</button>
+            <button type="button" onclick="fillDemo('centre@bloodlink.ma', 'BloodLink2026!')" class="text-primary font-semibold hover:underline cursor-pointer">Center Agent</button>
+            <button type="button" onclick="fillDemo('admin@bloodlink.ma', 'BloodLink2026!')" class="text-primary font-semibold hover:underline cursor-pointer">Admin</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- REGISTER VIEW -->
+      <div id="registerView" class="hidden">
+        <h2 class="font-headline text-xl font-bold text-on-surface">Create BloodLink Account</h2>
+        <p class="text-sm text-on-surface-variant mt-1 mb-4">Choose your role to get started.</p>
+
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <button type="button" id="roleBtnDonor" onclick="selectRole('DONOR')" class="p-3 rounded-lg border text-left cursor-pointer border-primary bg-primary-container/40">
+            <div class="text-sm font-bold text-on-surface">Voluntary Donor</div>
+            <div class="text-xs text-on-surface-variant">Receive nearby alerts</div>
+          </button>
+          <button type="button" id="roleBtnCenter" onclick="selectRole('CENTER_AGENT')" class="p-3 rounded-lg border text-left cursor-pointer border-outline-variant bg-surface">
+            <div class="text-sm font-bold text-on-surface">Center Agent</div>
+            <div class="text-xs text-on-surface-variant">Manage stock &amp; requests</div>
+          </button>
+        </div>
+
+        <form id="registerForm" onsubmit="handleRegister(event)" novalidate>
+          <div id="regStep1" class="space-y-3.5">
+            <div id="donorStepIndicator" class="flex justify-between font-mono text-xs text-outline">
+              <span>Step 1 of 2 — Identity &amp; Security</span>
+              <span>UC1</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-on-surface mb-1" for="regNom">Full Name *</label>
+              <input type="text" id="regNom" required placeholder="e.g. Youssef El Amrani" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-on-surface mb-1" for="regEmail">Email *</label>
+                <input type="email" id="regEmail" required placeholder="name@example.ma" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-on-surface mb-1" for="regTel">Phone</label>
+                <input type="tel" id="regTel" placeholder="+212 6 00 00 00 00" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              </div>
+            </div>
+
+            <div id="centerFields" class="hidden space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-on-surface mb-1" for="regCenterName">Center / Hospital Name *</label>
+                <input type="text" id="regCenterName" placeholder="e.g. CRTS Casablanca" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-on-surface mb-1" for="regCenterVille">City *</label>
+                  <input type="text" id="regCenterVille" placeholder="e.g. Casablanca" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-on-surface mb-1" for="regCenterAdresse">Address</label>
+                  <input type="text" id="regCenterAdresse" placeholder="Street, district" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-on-surface mb-1" for="regPassword">Password * (min. 8 chars)</label>
+              <div class="relative">
+                <input type="password" id="regPassword" required minlength="8" oninput="updateStrength(this.value)" placeholder="Create password" class="w-full rounded-lg border-outline-variant text-sm pr-16 focus:border-primary focus:ring-primary">
+                <button type="button" onclick="togglePassword('regPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-outline hover:text-on-surface cursor-pointer">Show</button>
+              </div>
+              <div class="h-1 bg-surface-container rounded mt-1.5 overflow-hidden">
+                <div id="strengthFill" class="h-full w-0 transition-all"></div>
+              </div>
+              <span id="strengthText" class="block text-[11px] text-outline mt-1"></span>
+            </div>
+
+            <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+              <input type="checkbox" id="regCndp" required class="mt-0.5 rounded border-outline-variant text-primary focus:ring-primary">
+              <span>I accept the privacy policy (Morocco Law 09-08, CNDP). Exact GPS coordinates are never shared with centers.</span>
+            </label>
+
+            <button type="button" id="regNextBtn" onclick="goToStep2()" class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">
+              Continue to Medical Profile &rarr;
+            </button>
+            <button type="submit" id="regCenterSubmitBtn" class="hidden w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">
+              Submit Center Registration
+            </button>
+          </div>
+
+          <div id="regStep2" class="hidden space-y-3.5">
+            <div class="flex justify-between items-center font-mono text-xs text-outline">
+              <span>Step 2 of 2 — Medical Profile &amp; Alert Distance</span>
+              <button type="button" onclick="backToStep1()" class="text-primary font-semibold hover:underline cursor-pointer">&larr; Back</button>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-on-surface mb-1.5">Blood Group &amp; Rh *</label>
+              <div class="grid grid-cols-4 gap-2">
+                <label class="cursor-pointer"><input type="radio" name="regBlood" value="O-" checked class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-sm font-bold peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">O−</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regBlood" value="O+" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-sm font-bold peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">O+</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regBlood" value="A-" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-sm font-bold peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">A−</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regBlood" value="A+" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-sm font-bold peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">A+</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regBlood" value="B-" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-sm font-bold peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">B−</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regBlood" value="B+" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-sm font-bold peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">B+</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regBlood" value="AB-" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-sm font-bold peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">AB−</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regBlood" value="AB+" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-sm font-bold peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">AB+</span></label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-on-surface mb-1" for="regBirth">Date of Birth *</label>
+                <input type="date" id="regBirth" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-on-surface mb-1" for="regSexe">Sex</label>
+                <select id="regSexe" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+                  <option value="M">Male</option>
+                  <option value="F">Female</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-on-surface mb-1" for="regPoids">Weight (kg) *</label>
+                <input type="number" id="regPoids" placeholder="e.g. 68" min="30" max="200" step="0.5" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-on-surface mb-1" for="regDernierDon">Last Donation (opt.)</label>
+                <input type="date" id="regDernierDon" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-on-surface mb-1" for="regVille">City *</label>
+              <input type="text" id="regVille" placeholder="e.g. Rabat" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-on-surface mb-1">Alert Radius (max distance from you)</label>
+              <div class="grid grid-cols-3 gap-2">
+                <label class="cursor-pointer"><input type="radio" name="regRadius" value="5" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-xs font-semibold peer-checked:bg-secondary peer-checked:text-on-secondary peer-checked:border-secondary">5 km</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regRadius" value="10" checked class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-xs font-semibold peer-checked:bg-secondary peer-checked:text-on-secondary peer-checked:border-secondary">10 km</span></label>
+                <label class="cursor-pointer"><input type="radio" name="regRadius" value="20" class="sr-only peer"><span class="block text-center py-2 rounded-lg border border-outline-variant font-mono text-xs font-semibold peer-checked:bg-secondary peer-checked:text-on-secondary peer-checked:border-secondary">20 km</span></label>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs font-semibold text-on-surface" for="regAdresse">Address (if GPS declined)</label>
+                <button type="button" onclick="detectLocation()" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Use my location</button>
+              </div>
+              <input type="text" id="regAdresse" placeholder="Neighborhood or street" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              <span id="geoStatus" class="block text-[11px] text-outline mt-1"></span>
+            </div>
+
+            <button type="submit" id="regSubmitBtn" class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">
+              Complete Registration
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- FORGOT PASSWORD VIEW -->
+      <div id="forgotView" class="hidden">
+        <h2 class="font-headline text-xl font-bold text-on-surface">Reset Password</h2>
+        <p class="text-sm text-on-surface-variant mt-1 mb-4">Receive a 6-digit code to set a new password.</p>
+        <form id="forgotStep1" onsubmit="handleForgot(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="forgotEmail">Email Address</label>
+            <input type="email" id="forgotEmail" required placeholder="name@example.ma" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">Send Reset Code</button>
+        </form>
+        <form id="forgotStep2" class="hidden space-y-4" onsubmit="handleResetPassword(event)">
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="resetCode">6-Digit Code</label>
+            <input type="text" id="resetCode" required placeholder="123456" class="w-full rounded-lg border-outline-variant font-mono text-sm focus:border-primary focus:ring-primary">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="resetNewPwd">New Password (8+ chars)</label>
+            <input type="password" id="resetNewPwd" required minlength="8" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">Confirm New Password</button>
+        </form>
+        <div class="text-center mt-4">
+          <button type="button" onclick="switchAuthTab('login')" class="text-xs font-semibold text-primary hover:underline cursor-pointer">&larr; Back to Sign In</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE URGENT REQUEST MODAL (CENTER AGENT) -->
+  <div id="createReqModal" class="bl-modal fixed inset-0 z-50 bg-secondary/50 backdrop-blur-sm hidden items-center justify-center p-4" style="display: none;" role="dialog" aria-modal="true">
+    <div class="bl-modal-card bg-surface border border-outline-variant rounded-2xl w-full max-w-md p-6 relative shadow-2xl">
+      <button type="button" onclick="closeModal('createReqModal')" class="absolute top-4 right-4 w-8 h-8 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+      <h2 class="font-headline text-lg font-bold text-on-surface">Publish Urgent Blood Request</h2>
+      <p class="text-xs text-on-surface-variant mt-1 mb-4">Compatible, eligible donors within range will be notified immediately.</p>
+      <form onsubmit="submitUrgentRequest(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="reqBloodGroup">Blood Type</label>
+            <select id="reqBloodGroup" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              <option value="O-">O−</option><option value="O+">O+</option>
+              <option value="A-">A−</option><option value="A+">A+</option>
+              <option value="B-">B−</option><option value="B+">B+</option>
+              <option value="AB-">AB−</option><option value="AB+">AB+</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="reqUnits">Units Needed</label>
+            <input type="number" id="reqUnits" value="4" min="1" max="30" required class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="reqUrgency">Urgency</label>
+            <select id="reqUrgency" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Standard">Standard</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="reqDeadline">Deadline</label>
+            <input type="text" id="reqDeadline" value="Today, 18:00" required class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-on-surface mb-1" for="reqNotes">Medical Notes</label>
+          <input type="text" id="reqNotes" placeholder="e.g. Trauma surgery reserve" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">
+          Publish &amp; Notify Matching Donors
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DONATION CONFIRMATION DRAWER (CENTER AGENT) -->
+  <div id="confirmDrawer" class="bl-drawer fixed inset-0 z-50 bg-secondary/40 hidden justify-end" style="display: none;" role="dialog" aria-modal="true">
+    <div class="bg-surface w-full max-w-md h-full border-l border-outline-variant flex flex-col shadow-2xl">
+      <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">
+        <div>
+          <h2 class="font-headline text-base font-bold text-on-surface">Donation Confirmation</h2>
+          <p id="drawerSubtitle" class="text-xs text-outline">Accepted donors waiting on site</p>
+        </div>
+        <button type="button" onclick="closeModal('confirmDrawer')" class="w-8 h-8 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div id="drawerDonorsList" class="flex-1 overflow-y-auto p-6 space-y-3">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- REJECT CENTER MODAL (ADMIN) -->
+  <div id="rejectCenterModal" class="bl-modal fixed inset-0 z-50 bg-secondary/50 hidden items-center justify-center p-4" style="display: none;" role="dialog" aria-modal="true">
+    <div class="bl-modal-card bg-surface border border-outline-variant rounded-2xl w-full max-w-md p-6 relative shadow-2xl">
+      <h2 class="font-headline text-lg font-bold text-on-surface">Reject Center Application</h2>
+      <p id="rejectCenterName" class="text-xs text-on-surface-variant mt-1 mb-4"></p>
+      <form onsubmit="submitRejectCenter(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-on-surface mb-1" for="rejectReasonInput">Reason for Rejection</label>
+          <input type="text" id="rejectReasonInput" required placeholder="e.g. Missing Ministry authorization or invalid GPS" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+        </div>
+        <div class="flex gap-2 justify-end">
+          <button type="button" onclick="closeModal('rejectCenterModal')" class="px-4 py-2 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer">Confirm Rejection</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DONOR PROFILE & PASSWORD SETTINGS MODAL -->
+  <div id="donorSettingsModal" class="bl-modal fixed inset-0 z-50 bg-secondary/50 hidden items-center justify-center p-4" style="display: none;" role="dialog" aria-modal="true">
+    <div class="bl-modal-card bg-surface border border-outline-variant rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 relative shadow-2xl">
+      <button type="button" onclick="closeModal('donorSettingsModal')" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+      <h2 class="font-headline text-lg font-bold text-on-surface">Account &amp; Medical Profile</h2>
+      <p class="text-xs text-on-surface-variant mt-1 mb-4">Updates automatically recalculate your donation eligibility.</p>
+
+      <div id="settingsAlert" class="hidden mb-4 p-3 rounded-lg border text-xs"></div>
+
+      <form onsubmit="submitProfileUpdate(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="setNom">Full Name</label>
+            <input type="text" id="setNom" required class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="setTel">Phone</label>
+            <input type="tel" id="setTel" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="setVille">City</label>
+            <input type="text" id="setVille" required class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="setPoids">Weight (kg)</label>
+            <input type="number" id="setPoids" step="0.5" min="30" max="200" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface mb-1" for="setDernierDon">Last Donation</label>
+            <input type="date" id="setDernierDon" class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 cursor-pointer">Save Profile</button>
+      </form>
+
+      <hr class="my-5 border-outline-variant">
+
+      <form onsubmit="submitPasswordChange(event)" class="space-y-3">
+        <div class="text-xs font-bold text-on-surface uppercase tracking-wider">Change Password</div>
+        <div class="grid grid-cols-2 gap-3">
+          <input type="password" id="setCurrPwd" placeholder="Current password" required class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+          <input type="password" id="setNewPwd" placeholder="New password (8+ chars)" minlength="8" required class="w-full rounded-lg border-outline-variant text-sm focus:border-primary focus:ring-primary">
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-lg border border-outline-variant bg-surface text-on-surface text-xs font-semibold hover:bg-surface-container-low cursor-pointer">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js?v=4"></script>
+</body>
+</html>
