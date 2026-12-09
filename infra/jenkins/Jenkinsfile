@@ -1,0 +1,48 @@
+// BloodLink CI: runs on every push (XP practice: continuous integration).
+// Configure the Jenkins job with "Script Path" = infra/jenkins/Jenkinsfile.
+pipeline {
+  agent any
+  tools { nodejs 'node22' } // NodeJS plugin installation named "node22"
+  options { timestamps(); timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds() }
+
+  environment {
+    CI = 'true'
+    SERVICES = 'api-gateway donor-service'
+  }
+
+  stages {
+    stage('Install') {
+      steps { sh 'npm ci' }
+    }
+    stage('Lint') {
+      steps { sh 'npm run lint && npx prettier --check .' }
+    }
+    stage('Build') {
+      steps { sh 'npm run build:packages && npm run build -w services' }
+    }
+    stage('Test') {
+      steps { sh 'npm test' }
+      post {
+        always {
+          archiveArtifacts artifacts: '**/coverage/lcov.info', allowEmptyArchive: true
+        }
+      }
+    }
+    stage('SonarQube') {
+      when { expression { return env.SONAR_HOST_URL } }
+      steps {
+        withSonarQubeEnv('sonarqube') { sh 'npx -y sonarqube-scanner' }
+      }
+    }
+    stage('Docker images') {
+      when { anyOf { branch 'main'; branch 'develop' } }
+      steps {
+        script {
+          for (svc in env.SERVICES.split(' ')) {
+            sh "docker build -f Dockerfile.service --build-arg SERVICE=${svc} -t bloodlink/${svc}:${env.GIT_COMMIT.take(7)} -t bloodlink/${svc}:latest ."
+          }
+        }
+      }
+    }
+  }
+}

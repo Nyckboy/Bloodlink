@@ -1,0 +1,126 @@
+# BloodLink: local stack. Start with:  docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build
+# Only the gateway and the admin UIs publish ports; services talk over the internal "bloodlink" network.
+name: bloodlink
+
+x-node-service: &node-service
+  restart: unless-stopped
+  networks: [bloodlink]
+  environment: &node-env
+    NODE_ENV: production
+    LOG_LEVEL: info
+    PORT: '3000'
+    RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-bloodlink}:${RABBITMQ_DEFAULT_PASS:-bloodlink_dev}@rabbitmq:5672
+
+services:
+  # ---------- Infrastructure ----------
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bloodlink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bloodlink_dev}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
+    ports: ['5432:5432'] # dev only: lets you run services and Prisma from the host
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-bloodlink} -d keycloak_db']
+      interval: 5s
+      retries: 20
+    networks: [bloodlink]
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-bloodlink}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-bloodlink_dev}
+    volumes: [mongodata:/data/db]
+    networks: [bloodlink]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [bloodlink]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-bloodlink}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-bloodlink_dev}
+    ports:
+      - '5672:5672' # dev only
+      - '15672:15672' # management UI (show the queues to the jury)
+    volumes: [rabbitdata:/var/lib/rabbitmq]
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      retries: 12
+    networks: [bloodlink]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ['start-dev', '--import-realm']
+    restart: unless-stopped
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin_dev}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
+      KC_DB_USERNAME: ${POSTGRES_USER:-bloodlink}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-bloodlink_dev}
+      # Same issuer for tokens obtained from the browser and checked inside Docker.
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
+      KC_HEALTH_ENABLED: 'true'
+    volumes:
+      - ./keycloak/realm-bloodlink.json:/opt/keycloak/data/import/realm-bloodlink.json:ro
+    ports: ['8080:8080']
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [bloodlink]
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports: ['8025:8025'] # web UI to read emails sent in dev (Keycloak verification, alerts)
+    networks: [bloodlink]
+
+  # ---------- BloodLink services ----------
+  api-gateway:
+    <<: *node-service
+    build:
+      context: ..
+      dockerfile: Dockerfile.service
+      args: { SERVICE: api-gateway }
+    environment:
+      <<: *node-env
+      KEYCLOAK_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}/realms/bloodlink
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/bloodlink/protocol/openid-connect/certs
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      DONOR_SERVICE_URL: http://donor-service:3000
+    ports: ['8000:3000']
+    depends_on: [keycloak, donor-service]
+
+  donor-service:
+    <<: *node-service
+    build:
+      context: ..
+      dockerfile: Dockerfile.service
+      args: { SERVICE: donor-service }
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgresql://${POSTGRES_USER:-bloodlink}:${POSTGRES_PASSWORD:-bloodlink_dev}@postgres:5432/donor_db
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+networks:
+  bloodlink:
+    name: bloodlink
+
+volumes:
+  pgdata:
+  mongodata:
+  rabbitdata:

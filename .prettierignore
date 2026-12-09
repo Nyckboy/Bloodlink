@@ -1,0 +1,6 @@
+legacy
+dist
+coverage
+docs
+package-lock.json
+infra/keycloak

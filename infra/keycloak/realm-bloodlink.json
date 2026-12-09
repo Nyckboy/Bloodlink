@@ -1,0 +1,90 @@
+{
+  "realm": "bloodlink",
+  "displayName": "BloodLink",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "ar", "en"],
+  "defaultLocale": "fr",
+  "accessTokenLifespan": 900,
+  "passwordPolicy": "length(8) and digits(1) and upperCase(1) and notUsername",
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@bloodlink.local",
+    "fromDisplayName": "BloodLink"
+  },
+  "roles": {
+    "realm": [
+      { "name": "DONOR", "description": "Blood donor: profile, alerts, history" },
+      { "name": "CENTER_AGENT", "description": "Hospital / transfusion centre agent: stock, urgent requests, confirmations" },
+      { "name": "ADMIN", "description": "Platform administrator: centres, users, global statistics" },
+      {
+        "name": "default-roles-bloodlink",
+        "description": "Granted at self-registration: everyone who signs up is a donor",
+        "composite": true,
+        "composites": { "realm": ["offline_access", "uma_authorization", "DONOR"] }
+      },
+      { "name": "offline_access" },
+      { "name": "uma_authorization" }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-bloodlink" },
+  "clients": [
+    {
+      "clientId": "bloodlink-web",
+      "name": "BloodLink web app",
+      "description": "React SPA (public client, Authorization Code + PKCE). Direct access grants are enabled for dev/Postman only: disable in production.",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "donneur@bloodlink.ma",
+      "email": "donneur@bloodlink.ma",
+      "firstName": "Youssef",
+      "lastName": "El Amrani",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "BloodLink2026!", "temporary": false }],
+      "realmRoles": ["default-roles-bloodlink"]
+    },
+    {
+      "username": "centre@bloodlink.ma",
+      "email": "centre@bloodlink.ma",
+      "firstName": "Nadia",
+      "lastName": "Bennani",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "BloodLink2026!", "temporary": false }],
+      "realmRoles": ["CENTER_AGENT", "offline_access"]
+    },
+    {
+      "username": "admin@bloodlink.ma",
+      "email": "admin@bloodlink.ma",
+      "firstName": "Admin",
+      "lastName": "CNTS",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "BloodLink2026!", "temporary": false }],
+      "realmRoles": ["ADMIN", "offline_access"]
+    }
+  ]
+}

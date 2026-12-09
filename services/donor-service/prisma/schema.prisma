@@ -1,0 +1,61 @@
+// donor-service owns its own database (donor_db). Other services refer to a donor by id only.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Donor {
+  id               String    @id @default(uuid()) @db.Uuid
+  keycloakId       String    @unique @map("keycloak_id")
+  firstName        String    @map("first_name")
+  lastName         String    @map("last_name")
+  phone            String?
+  bloodType        String?   @map("blood_type") // O-, O+, A-, A+, B-, B+, AB-, AB+
+  birthDate        DateTime? @map("birth_date") @db.Date
+  sex              String?   @db.Char(1) // M | F
+  weightKg         Decimal?  @map("weight_kg") @db.Decimal(5, 1)
+  city             String?
+  address          String?
+  /// Exact position: never sent to centres (CNDP 09-08), only used for distance queries.
+  location         Unsupported("geography(Point, 4326)")?
+  alertRadiusKm    Int       @default(10) @map("alert_radius_km")
+  available        Boolean   @default(true)
+  lastDonationDate DateTime? @map("last_donation_date") @db.Date
+  consentAt        DateTime  @map("consent_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  donations        Donation[]
+
+  @@index([location], type: Gist)
+  @@map("donors")
+}
+
+model Donation {
+  id        String   @id @db.Uuid // same id as in the donation.confirmed event
+  donorId   String   @map("donor_id") @db.Uuid
+  donor     Donor    @relation(fields: [donorId], references: [id])
+  centerId  String   @map("center_id") // id owned by inventory-service, not a FK
+  requestId String?  @map("request_id") // id owned by request-service, not a FK
+  date      DateTime @db.Date
+  volumeMl  Int      @map("volume_ml")
+  bloodType String   @map("blood_type")
+  status    String   @default("CONFIRMED")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([donorId, date])
+  @@map("donations")
+}
+
+/// Idempotent event consumption: one row per (event, consumer).
+model ProcessedEvent {
+  eventId     String   @map("event_id")
+  consumer    String
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@id([eventId, consumer])
+  @@map("processed_events")
+}
