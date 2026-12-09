@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma';
 import { createLogger, createServiceApp, intEnv, requireEnv } from '@bloodlink/common';
 import { EventBus } from '@bloodlink/events';
 import { PrismaDonorRepository, PrismaIdempotencyStore } from './prismaRepository';

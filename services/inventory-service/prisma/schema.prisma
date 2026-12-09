@@ -1,0 +1,80 @@
+// inventory-service owns inventory_db: centres, their agents and their blood stock.
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Center {
+  id              String         @id @default(uuid()) @db.Uuid
+  name            String
+  city            String
+  address         String
+  lat             Float
+  lng             Float
+  phone           String?
+  openingHours    String?        @map("opening_hours")
+  status          String         @default("PENDING") // PENDING | VERIFIED | REJECTED
+  rejectionReason String?        @map("rejection_reason")
+  createdBy       String         @map("created_by") // Keycloak id of the agent who registered it
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  members         CenterMember[]
+  stocks          Stock[]
+
+  @@index([status])
+  @@map("centers")
+}
+
+/// Links a CENTER_AGENT (Keycloak id) to the centre they work for. One centre per agent.
+model CenterMember {
+  keycloakId String   @id @map("keycloak_id")
+  centerId   String   @map("center_id") @db.Uuid
+  center     Center   @relation(fields: [centerId], references: [id])
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([centerId])
+  @@map("center_members")
+}
+
+model Stock {
+  id           String   @id @default(uuid()) @db.Uuid
+  centerId     String   @map("center_id") @db.Uuid
+  center       Center   @relation(fields: [centerId], references: [id])
+  bloodType    String   @map("blood_type")
+  units        Int      @default(0)
+  minThreshold Int      @default(10) @map("min_threshold")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([centerId, bloodType])
+  @@map("stocks")
+}
+
+/// Audit trail of every bag in or out.
+model StockMovement {
+  id         String   @id @default(uuid()) @db.Uuid
+  centerId   String   @map("center_id") @db.Uuid
+  bloodType  String   @map("blood_type")
+  delta      Int
+  unitsAfter Int      @map("units_after")
+  reason     String // IN | OUT | DONATION
+  actorId    String?  @map("actor_id")
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([centerId, createdAt])
+  @@map("stock_movements")
+}
+
+model ProcessedEvent {
+  eventId     String   @map("event_id")
+  consumer    String
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@id([eventId, consumer])
+  @@map("processed_events")
+}

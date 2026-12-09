@@ -14,13 +14,17 @@ packages/
 services/
   api-gateway/   single entry point: Keycloak JWT check, routing, rate limiting
   donor-service/ donor profile, availability, radius, donation history (Postgres + PostGIS, Prisma)
+  inventory-service/ centres, stock per blood type, thresholds, stock.low (Postgres, Prisma)
+  request-service/ urgent requests, donor responses, confirmation, auto-close, stock.low suggestions
+apps/
+  web/           React + Vite + Tailwind app: donor, centre agent and admin screens (FR/AR, RTL)
 infra/
   docker-compose.yml, keycloak realm, postgres init, jenkins/Jenkinsfile
 docs/            cahier des charges, plan, event catalog
 legacy/          first prototype (monolith, SQLite): reference only, not maintained
 ```
 
-Planned next: inventory-service and request-service (S2), then matching and notification (S3), then reward (S4), and the React app in `apps/web`.
+Planned next: matching and notification (S3), reward (S4).
 
 ## Prerequisites
 
@@ -45,27 +49,35 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build
 
 ## Option B: daily development
 
-Run the infrastructure in Docker and your own service on your machine, with hot reload.
+Run the infrastructure in Docker and all Node services plus the web app on your machine, with hot reload.
+This uses no extra Docker images.
 
 ```bash
 npm install                     # once, at the root (npm workspaces)
 npm run build:packages          # build the shared packages (rerun after changing them)
+npm run db:generate             # generate each service's Prisma client
 
-# start only the infrastructure you need
-docker compose -f infra/docker-compose.yml up -d postgres rabbitmq keycloak mailpit
+# copy each .env.example to .env (services/*, apps/web)
+for f in services/*/.env.example apps/web/.env.example; do cp -n "$f" "${f%.example}"; done
 
-# donor-service on http://localhost:3001
-cd services/donor-service
-cp .env.example .env
-npx prisma migrate deploy       # create the tables in donor_db
-npm run dev
-
-# gateway on http://localhost:8000, pointing at your local service
-cd services/api-gateway
-DONOR_SERVICE_URL=http://localhost:3001 PORT=8000 npm run dev
+npm run infra:dev               # postgres, rabbitmq, keycloak, mailpit in Docker
+npm run db:deploy               # apply migrations to donor_db, inventory_db, request_db
+npm run dev                     # gateway + 3 services + web app, all with hot reload
 ```
 
-Services only publish ports in dev. In Docker, they are only reachable through the gateway.
+| Process                              | URL                                 |
+| ------------------------------------ | ----------------------------------- |
+| Web app                              | http://localhost:5173               |
+| API gateway                          | http://localhost:8000               |
+| donor / inventory / request services | http://localhost:3001 / 3002 / 3003 |
+
+- The Docker Postgres is published on **port 5433** on your machine, because a native PostgreSQL often already uses 5432.
+- If you also started the stack with Option A, stop its `api-gateway` and `donor-service` containers first (`docker compose -f infra/docker-compose.yml stop api-gateway donor-service`), so ports and queues aren't shared.
+- Services only publish ports in dev. In Docker, they are only reachable through the gateway.
+
+**Centre agents:** self-registration in Keycloak gives the DONOR role. To make someone a centre agent, give them the `CENTER_AGENT` realm role in the Keycloak admin console (Users → user → Role mapping) until an admin screen exists. They then register their centre in the app, and an admin validates it.
+
+**Until matching-service exists (Sprint 3):** requests are created but no donor is alerted (the app says so).
 
 ## Try it
 

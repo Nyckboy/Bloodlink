@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { EventEnvelope } from '@bloodlink/events';
 import type { Donation, Donor, DonorInput, DonorPatch, DonorRepository } from './model';
 import type { Publisher } from './service';
@@ -18,7 +17,7 @@ export class InMemoryDonorRepository implements DonorRepository {
     const now = new Date().toISOString();
     const donor: Donor = {
       ...input,
-      id: randomUUID(),
+      id: keycloakId,
       keycloakId,
       consentAt: now,
       createdAt: now,

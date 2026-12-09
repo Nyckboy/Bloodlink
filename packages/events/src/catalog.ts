@@ -29,14 +29,14 @@ export const EventSchemas = {
     requiredTypes: z.array(bloodType),
     urgency: z.enum(['CRITICAL', 'HIGH', 'NORMAL']),
     deadline: isoDate,
-    donors: z.array(z.object({ donorId: z.string(), distanceKm: z.number() })),
+    donors: z.array(z.object({ donorId: z.string(), bloodType, distanceKm: z.number() })),
     wave: z.number().int().positive()
   }),
   'request.response': z.object({
     requestId: z.string(),
     centerId: z.string(),
     donorId: z.string(),
-    status: z.enum(['ACCEPTED', 'DECLINED', 'ARRIVED', 'DONATED']),
+    status: z.enum(['ACCEPTED', 'DECLINED', 'ARRIVED', 'DONATED', 'NOT_ELIGIBLE']),
     distanceKm: z.number().nullable()
   }),
   'request.closed': z.object({

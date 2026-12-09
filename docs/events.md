@@ -21,11 +21,11 @@ Every event is published on the topic exchange **`bloodlink.events`** with the e
 | Event | Producer | Consumers | Status |
 |---|---|---|---|
 | `donor.updated` | donor-service | matching-service (read model) | produced ✅ |
-| `donors.matched` | request-service | notification-service | S3 |
-| `request.response` | request-service | notification-service (WebSocket to centre) | S3 |
-| `request.closed` | request-service | notification-service | S3 |
-| `donation.confirmed` | request-service | donor-service ✅, inventory-service, reward-service, matching-service | consumed by donor ✅ |
-| `stock.low` | inventory-service | request-service (pre-filled request) | S2 |
+| `donors.matched` | request-service | notification-service | produced ✅ (once matching exists) |
+| `request.response` | request-service | notification-service (WebSocket to centre) | produced ✅ |
+| `request.closed` | request-service | notification-service | produced ✅ |
+| `donation.confirmed` | request-service ✅ | donor-service ✅, inventory-service ✅, reward-service, matching-service | produced and consumed ✅ |
+| `stock.low` | inventory-service ✅ | request-service ✅ (pre-filled request) | ✅ |
 | `donor.eligible.again` | reward-service | notification-service | S4 |
 
 ## Queues and rules

@@ -1,0 +1,91 @@
+// request-service owns request_db: urgent requests, who was alerted, and donor responses.
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UrgentRequest {
+  id            String            @id @default(uuid()) @db.Uuid
+  centerId      String            @map("center_id") // owned by inventory-service
+  /// Snapshot of the centre at creation time, so alerts and matching need no extra call.
+  centerName    String            @map("center_name")
+  centerAddress String            @map("center_address")
+  centerLat     Float             @map("center_lat")
+  centerLng     Float             @map("center_lng")
+  requiredTypes String[]          @map("required_types")
+  unitsNeeded   Int               @map("units_needed")
+  urgency       String // CRITICAL | HIGH | NORMAL
+  deadline      DateTime
+  status        String            @default("OPEN") // OPEN | FULFILLED | EXPIRED | CANCELLED
+  notes         String?
+  createdBy     String            @map("created_by")
+  notifiedCount Int               @default(0) @map("notified_count")
+  closedAt      DateTime?         @map("closed_at")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+  targets       RequestTarget[]
+  responses     RequestResponse[]
+
+  @@index([centerId, status])
+  @@index([status, deadline])
+  @@map("urgent_requests")
+}
+
+/// Donors alerted for a request (from matching-service). Only they may respond.
+model RequestTarget {
+  requestId  String        @map("request_id") @db.Uuid
+  request    UrgentRequest @relation(fields: [requestId], references: [id])
+  donorId    String        @map("donor_id")
+  bloodType  String        @map("blood_type")
+  distanceKm Float         @map("distance_km")
+  wave       Int           @default(1)
+  notifiedAt DateTime      @default(now()) @map("notified_at")
+
+  @@id([requestId, donorId])
+  @@index([donorId])
+  @@map("request_targets")
+}
+
+model RequestResponse {
+  id          String        @id @default(uuid()) @db.Uuid
+  requestId   String        @map("request_id") @db.Uuid
+  request     UrgentRequest @relation(fields: [requestId], references: [id])
+  donorId     String        @map("donor_id")
+  bloodType   String        @map("blood_type")
+  distanceKm  Float?        @map("distance_km")
+  status      String // ACCEPTED | DECLINED | ARRIVED | DONATED | NOT_ELIGIBLE
+  donationId  String?       @map("donation_id")
+  respondedAt DateTime      @default(now()) @map("responded_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@unique([requestId, donorId])
+  @@map("request_responses")
+}
+
+/// Scenario B: a stock.low event becomes a pre-filled request the agent can publish in one click.
+model StockSuggestion {
+  id           String   @id @default(uuid()) @db.Uuid
+  centerId     String   @map("center_id")
+  bloodType    String   @map("blood_type")
+  units        Int
+  minThreshold Int      @map("min_threshold")
+  status       String   @default("OPEN") // OPEN | USED | DISMISSED
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([centerId, status])
+  @@map("stock_suggestions")
+}
+
+model ProcessedEvent {
+  eventId     String   @map("event_id")
+  consumer    String
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@id([eventId, consumer])
+  @@map("processed_events")
+}

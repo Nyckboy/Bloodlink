@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '../generated/prisma';
 import type { BloodType, GeoPoint, Sex } from '@bloodlink/domain';
 import type { IdempotencyStore } from '@bloodlink/events';
 import type { Donation, Donor, DonorInput, DonorPatch, DonorRepository } from './model';
@@ -94,7 +94,13 @@ export class PrismaDonorRepository implements DonorRepository {
   async create(keycloakId: string, input: DonorInput): Promise<Donor> {
     const id = await this.prisma.$transaction(async (tx) => {
       const created = await tx.donor.create({
-        data: { ...(scalarData(input) as Prisma.DonorCreateInput), keycloakId, consentAt: new Date() }
+        // The donor id is the Keycloak user id (sub): one identity across all services.
+        data: {
+          ...(scalarData(input) as Prisma.DonorCreateInput),
+          id: keycloakId,
+          keycloakId,
+          consentAt: new Date()
+        }
       });
       if (input.location) await this.setLocation(tx, created.id, input.location);
       return created.id;
