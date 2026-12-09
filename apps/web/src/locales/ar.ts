@@ -7,6 +7,7 @@ const ar: Messages = {
     profile: 'ملفي',
     requests: 'الطلبات',
     stock: 'المخزون',
+    myCenter: 'مركزي',
     centers: 'المراكز',
     logout: 'تسجيل الخروج',
     language: 'Français'

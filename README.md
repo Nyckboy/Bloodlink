@@ -63,6 +63,7 @@ for f in services/*/.env.example apps/web/.env.example; do cp -n "$f" "${f%.exam
 npm run infra:dev               # postgres, rabbitmq, keycloak, mailpit in Docker
 npm run db:deploy               # apply migrations to donor_db, inventory_db, request_db
 npm run dev                     # gateway + 3 services + web app, all with hot reload
+npm run seed:dev                # (once the stack runs) test centre CRTS Casablanca-Settat + its agent login
 ```
 
 | Process                              | URL                                 |
@@ -83,6 +84,7 @@ npm run dev                     # gateway + 3 services + web app, all with hot r
 
 Demo accounts (dev only), all with the password `BloodLink2026!`:
 `donneur@bloodlink.ma` (DONOR), `centre@bloodlink.ma` (CENTER_AGENT), `admin@bloodlink.ma` (ADMIN).
+After `npm run seed:dev`: `casablanca@bloodlink.ma` (CENTER_AGENT of the verified centre CRTS Casablanca-Settat, with stock). Add more centres in the `AGENCIES` list of [scripts/seed-dev.mjs](scripts/seed-dev.mjs).
 
 ```bash
 # 1. Get a token (password grant is enabled for dev/Postman only)

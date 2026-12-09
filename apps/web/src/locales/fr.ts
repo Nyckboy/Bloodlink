@@ -5,6 +5,7 @@ const fr = {
     profile: 'Mon profil',
     requests: 'Demandes',
     stock: 'Stock',
+    myCenter: 'Mon centre',
     centers: 'Centres',
     logout: 'Déconnexion',
     language: 'العربية'

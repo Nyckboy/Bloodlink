@@ -36,7 +36,7 @@ export function Layout({ children }: { children: ReactNode }) {
       { to: '/donor', label: t('nav.dashboard') },
       { to: '/donor/profile', label: t('nav.profile') }
     );
-  if (user?.roles.includes('CENTER_AGENT')) links.push({ to: '/center', label: t('nav.dashboard') });
+  if (user?.roles.includes('CENTER_AGENT')) links.push({ to: '/center', label: t('nav.myCenter') });
   if (user?.roles.includes('ADMIN')) links.push({ to: '/admin', label: t('admin.title') });
 
   return (

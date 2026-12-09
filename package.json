@@ -20,7 +20,8 @@
     "db:deploy": "npm run prisma:deploy -w @bloodlink/donor-service -w @bloodlink/inventory-service -w @bloodlink/request-service",
     "db:generate": "npm run prisma:generate -w @bloodlink/donor-service -w @bloodlink/inventory-service -w @bloodlink/request-service",
     "infra:dev": "docker compose -f infra/docker-compose.yml --env-file infra/.env up -d postgres rabbitmq keycloak mailpit",
-    "dev:web": "npm run dev -w @bloodlink/web"
+    "dev:web": "npm run dev -w @bloodlink/web",
+    "seed:dev": "node scripts/seed-dev.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
