@@ -2,7 +2,7 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const bcrypt = require('bcryptjs');
 
-const dbPath = path.resolve(__dirname, '../../bloodlink.db');
+const dbPath = process.env.BL_DB_PATH || path.resolve(__dirname, '../../bloodlink.db');
 const db = new sqlite3.Database(dbPath);
 
 function run(sql, params = []) {
@@ -41,6 +41,17 @@ async function logAudit(actorName, actorRole, action, details) {
   } catch (err) {
     console.error('Audit log error:', err);
   }
+}
+
+async function addColumnIfMissing(table, column, definition) {
+  const cols = await all(`PRAGMA table_info(${table})`);
+  if (!cols.some(c => c.name === column)) {
+    await run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
+function makeReferralCode(id) {
+  return `BL${String(id).padStart(5, '0')}`;
 }
 
 async function initDB() {
@@ -155,6 +166,140 @@ async function initDB() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  // ---------------------------------------------------------------------
+  // Community (peer-to-peer) blood requests
+  // Any authenticated user (DONOR, CENTER_AGENT, ADMIN) can publish one for
+  // a patient: no center verification, everybody is on the same level.
+  // ---------------------------------------------------------------------
+  await run(`
+    CREATE TABLE IF NOT EXISTS community_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      requester_id INTEGER NOT NULL,
+      patient_name TEXT NOT NULL,
+      relation TEXT NOT NULL DEFAULT 'SELF',
+      groupe_sanguin TEXT NOT NULL,
+      unites_demandees INTEGER NOT NULL DEFAULT 1,
+      urgence TEXT NOT NULL DEFAULT 'High',
+      hospital_name TEXT NOT NULL,
+      ville TEXT NOT NULL,
+      latitude REAL,
+      longitude REAL,
+      contact_phone TEXT NOT NULL,
+      date_limite TEXT NOT NULL,
+      notes TEXT,
+      notified_count INTEGER NOT NULL DEFAULT 0,
+      statut TEXT NOT NULL DEFAULT 'OUVERTE',
+      closed_reason TEXT,
+      report_count INTEGER NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (requester_id) REFERENCES users(id)
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS community_responses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      request_id INTEGER NOT NULL,
+      donor_id INTEGER NOT NULL,
+      statut TEXT NOT NULL DEFAULT 'ACCEPTED',
+      responded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (request_id, donor_id),
+      FOREIGN KEY (request_id) REFERENCES community_requests(id),
+      FOREIGN KEY (donor_id) REFERENCES users(id)
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS community_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      request_id INTEGER NOT NULL,
+      reporter_id INTEGER NOT NULL,
+      reason TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (request_id, reporter_id)
+    )
+  `);
+
+  // ---------------------------------------------------------------------
+  // v2 additions (medical compliance, notifications, appointments, sharing)
+  // ---------------------------------------------------------------------
+  await addColumnIfMissing('users', 'referral_code', 'TEXT');
+  await addColumnIfMissing('users', 'referred_by', 'INTEGER');
+  await addColumnIfMissing('users', 'precheck_at', 'TEXT');
+  await addColumnIfMissing('users', 'precheck_result', 'TEXT');
+  await addColumnIfMissing('users', 'precheck_flags', 'TEXT');
+  await addColumnIfMissing('users', 'share_prefs', "TEXT DEFAULT '{}'");
+  await addColumnIfMissing('blood_centers', 'phone', 'TEXT');
+  await addColumnIfMissing('blood_centers', 'opening_hours', "TEXT DEFAULT '09:00-16:00'");
+  await addColumnIfMissing('donations', 'dispatched_to', 'TEXT');
+  await addColumnIfMissing('donations', 'dispatched_at', 'TEXT');
+  await addColumnIfMissing('donations', 'community_request_id', 'INTEGER');
+  await addColumnIfMissing('community_requests', 'center_id', 'INTEGER');
+  // Trust without paid SMS: the receiving center confirms the patient is really treated there
+  await addColumnIfMissing('community_requests', 'verified_at', 'DATETIME');
+  await addColumnIfMissing('community_requests', 'verified_by', 'TEXT');
+
+  // In-app notifications (Notification entity of the cahier §8). dedupe_key keeps consumers idempotent.
+  await run(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT,
+      link TEXT,
+      dedupe_key TEXT UNIQUE,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      read_at DATETIME,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
+  // Donation appointments (F-02)
+  await run(`
+    CREATE TABLE IF NOT EXISTS appointments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      donor_id INTEGER NOT NULL,
+      center_id INTEGER NOT NULL,
+      slot_date TEXT NOT NULL,
+      slot_time TEXT NOT NULL,
+      statut TEXT NOT NULL DEFAULT 'BOOKED',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (donor_id) REFERENCES users(id),
+      FOREIGN KEY (center_id) REFERENCES blood_centers(id)
+    )
+  `);
+
+  // Every stock change, used by the shortage forecast (services/forecast.js)
+  await run(`
+    CREATE TABLE IF NOT EXISTS stock_movements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      center_id INTEGER NOT NULL,
+      groupe_sanguin TEXT NOT NULL,
+      delta INTEGER NOT NULL,
+      reason TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (center_id) REFERENCES blood_centers(id)
+    )
+  `);
+  await run(`CREATE INDEX IF NOT EXISTS idx_movements_center ON stock_movements (center_id, groupe_sanguin, created_at)`);
+
+  // Free web push (VAPID, no Firebase): one row per browser that accepted notifications
+  await run(`
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      endpoint TEXT NOT NULL UNIQUE,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
+  // Small key/value store (VAPID keys generated once, kept across restarts)
+  await run(`CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
 
   const userCount = await get('SELECT COUNT(*) as count FROM users');
   if (userCount.count === 0) {
@@ -288,9 +433,72 @@ async function initDB() {
     await logAudit('Dr. Nadia Bennani', 'CENTER_AGENT', 'REQUEST_CREATED', 'Published Critical O− request (5 units) for CRTS Rabat-Salé-Kénitra');
     await logAudit('Admin National CNTS', 'ADMIN', 'CENTER_VERIFIED', 'Verified CRTS Rabat-Salé-Kénitra and CRTS Casablanca-Settat');
   }
+
+  // Seed community requests (independent of the first seed so existing DBs get demo data too)
+  const communityCount = await get('SELECT COUNT(*) as count FROM community_requests');
+  if (communityCount.count === 0) {
+    const omar = await get(`SELECT id FROM users WHERE email = 'omar@bloodlink.ma'`);
+    const salma = await get(`SELECT id FROM users WHERE email = 'salma@bloodlink.ma'`);
+    const youssef = await get(`SELECT id FROM users WHERE email = 'donneur@bloodlink.ma'`);
+    const rabatCenter = await get(`SELECT id FROM blood_centers WHERE status = 'VERIFIED' ORDER BY id ASC LIMIT 1`);
+    if (omar && salma && youssef && rabatCenter) {
+      const inHours = h => {
+        const d = new Date(Date.now() + h * 3600 * 1000);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
+      await run(
+        `INSERT INTO community_requests (requester_id, patient_name, relation, groupe_sanguin, unites_demandees, urgence,
+           hospital_name, ville, latitude, longitude, contact_phone, date_limite, notes, notified_count, statut, center_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OUVERTE', ?)`,
+        [omar.id, 'Fatima Chraibi', 'FAMILY', 'O-', 3, 'Critical', 'Hôpital Ibn Sina', 'Rabat', 34.0006, -6.8496,
+         '+212 6 63 44 55 66', inHours(10), 'Mother — scheduled surgery, blood bank short on O−.', 2, rabatCenter.id]
+      );
+      const r2 = await run(
+        `INSERT INTO community_requests (requester_id, patient_name, relation, groupe_sanguin, unites_demandees, urgence,
+           hospital_name, ville, latitude, longitude, contact_phone, date_limite, notes, notified_count, statut, center_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OUVERTE', ?)`,
+        [salma.id, 'Karim Benali', 'FAMILY', 'A+', 2, 'High', 'Clinique Agdal', 'Rabat', 33.9911, -6.8498,
+         '+212 6 62 33 44 55', inHours(30), 'Brother — post-accident transfusion.', 3, rabatCenter.id]
+      );
+      await run(
+        `INSERT INTO community_responses (request_id, donor_id, statut) VALUES (?, ?, 'ACCEPTED')`,
+        [r2.id, youssef.id] // O- donor answering an A+ need (compatible)
+      );
+      await logAudit('Salma Benali', 'DONOR', 'COMMUNITY_REQUEST_CREATED', 'Published community A+ request (2 units) at Clinique Agdal, Rabat');
+    }
+  }
+
+  await backfillV2();
+}
+
+
+async function backfillV2() {
+  const noCode = await all(`SELECT id FROM users WHERE referral_code IS NULL`);
+  for (const u of noCode) {
+    await run(`UPDATE users SET referral_code = ? WHERE id = ?`, [makeReferralCode(u.id), u.id]);
+  }
+  await run(`UPDATE blood_centers SET opening_hours = '09:00-16:00' WHERE opening_hours IS NULL`);
+  await run(`UPDATE blood_centers SET phone = '+212 5 37 77 10 20' WHERE phone IS NULL AND name LIKE 'CRTS Rabat%'`);
+  await run(`UPDATE blood_centers SET phone = '+212 5 22 26 34 00' WHERE phone IS NULL AND name LIKE 'CRTS Casablanca%'`);
+  // Community requests created before M-02 are linked to the first verified center of their city (or the first one)
+  const orphans = await all(`SELECT id, ville FROM community_requests WHERE center_id IS NULL`);
+  for (const o of orphans) {
+    const c = (await get(`SELECT id FROM blood_centers WHERE status = 'VERIFIED' AND lower(ville) = lower(?) LIMIT 1`, [o.ville]))
+      || (await get(`SELECT id FROM blood_centers WHERE status = 'VERIFIED' ORDER BY id LIMIT 1`));
+    if (c) await run(`UPDATE community_requests SET center_id = ? WHERE id = ?`, [c.id, o.id]);
+  }
+  // Demo "where did my blood go?" (F-01): Youssef's oldest donation was dispatched
+  const demo = await get(`SELECT d.id FROM donations d JOIN users u ON d.donor_id = u.id
+    WHERE u.email = 'donneur@bloodlink.ma' AND d.dispatched_to IS NULL ORDER BY d.date_don ASC LIMIT 1`);
+  const anyDispatched = await get(`SELECT COUNT(*) AS c FROM donations WHERE dispatched_to IS NOT NULL`);
+  if (demo && anyDispatched.c === 0) {
+    await run(`UPDATE donations SET dispatched_to = 'CHU Ibn Sina — Rabat', dispatched_at = '2026-02-20' WHERE id = ?`, [demo.id]);
+  }
 }
 
 module.exports = {
+  makeReferralCode,
   db,
   run,
   get,

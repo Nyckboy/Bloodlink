@@ -1,0 +1,33 @@
+# Free on GitHub (public repos: unlimited; private repos: 2,000 minutes/month).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Syntax check (server + browser code)
+        run: npm run check
+      - name: Tests (eligibility, community flow, forecast, security, push)
+        run: npm test
+      # Reported, not blocking: today's only finding is `tar`, used by sqlite3's installer
+      # (not at runtime) and with no fix compatible with sqlite3 yet. Make it blocking once fixed.
+      - name: Dependency audit (high and critical only)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true

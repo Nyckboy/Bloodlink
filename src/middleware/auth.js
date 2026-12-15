@@ -28,7 +28,8 @@ async function authenticateToken(req, res, next) {
     const user = await get(
       `SELECT id, nom, email, telephone, role, groupe_sanguin, date_naissance, sexe, poids,
               ville, adresse, latitude, longitude, rayon_alerte_km, disponible, dernier_don,
-              cndp_accepted, center_id, center_name, center_verified, created_at
+              cndp_accepted, center_id, center_name, center_verified, created_at,
+              referral_code, referred_by, precheck_at, precheck_result, precheck_flags, share_prefs
        FROM users WHERE id = ?`,
       [decoded.userId]
     );

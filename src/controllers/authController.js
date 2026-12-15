@@ -1,7 +1,8 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { get, run, all, logAudit } = require('../config/db');
+const { get, run, all, logAudit, makeReferralCode } = require('../config/db');
+const { eligibilityFor } = require('../services/donorStats');
 const { JWT_SECRET } = require('../middleware/auth');
 const { BLOOD_TYPES, CAN_DONATE_TO, CAN_RECEIVE_FROM, evaluateEligibility } = require('../utils/eligibility');
 
@@ -57,13 +58,23 @@ async function register(req, res) {
       rayon_alerte_km = 10,
       dernier_don = null,
       cndp_accepted = false,
-      center_name = ''
+      center_name = '',
+      ref_code = ''
     } = req.body;
 
     if (!nom || !email || !password) {
       return res.status(400).json({
         success: false,
         message: 'Full name, email address, and password are required.'
+      });
+    }
+
+    const tooLong = [[nom, 100], [email, 254], [password, 72], [telephone, 20], [ville, 80], [adresse, 200], [center_name, 120], [ref_code, 20]]
+      .some(([value, max]) => value !== null && value !== undefined && (typeof value !== 'string' || value.length > max));
+    if (tooLong) {
+      return res.status(400).json({
+        success: false,
+        message: 'One of the fields has an invalid format or is too long.'
       });
     }
 
@@ -172,10 +183,30 @@ async function register(req, res) {
       ]
     );
 
+    // Referral (S-04): every user gets a personal code; the inviter is credited
+    const inviter = ref_code
+      ? await get('SELECT id, nom FROM users WHERE upper(referral_code) = ?', [String(ref_code).trim().toUpperCase()])
+      : null;
+    await run('UPDATE users SET referral_code = ?, referred_by = ? WHERE id = ?', [
+      makeReferralCode(result.id),
+      inviter ? inviter.id : null,
+      result.id
+    ]);
+    if (inviter) {
+      const { notify } = require('../services/notify');
+      await notify(inviter.id, {
+        type: 'REFERRAL',
+        title: `${nom.trim()} joined BloodLink with your invite 🎉`,
+        body: 'Thank you for growing the donor community.',
+        link: '#donorReferralBox',
+        dedupeKey: `referral-${result.id}`
+      });
+    }
+
     const user = await get(
       `SELECT id, nom, email, telephone, role, groupe_sanguin, date_naissance, sexe, poids,
               ville, adresse, latitude, longitude, rayon_alerte_km, disponible, dernier_don,
-              cndp_accepted, center_name, center_verified, created_at
+              cndp_accepted, center_name, center_verified, created_at, referral_code
        FROM users WHERE id = ?`,
       [result.id]
     );
@@ -263,6 +294,7 @@ async function login(req, res) {
 async function getMe(req, res) {
   try {
     const payload = formatUserPayload(req.user);
+    if (req.user.role === 'DONOR') payload.eligibility = await eligibilityFor(req.user);
     let stocks = [];
     if (req.user.role === 'CENTER_AGENT') {
       stocks = await all(
