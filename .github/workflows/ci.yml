@@ -3,7 +3,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/microservices]
   pull_request:
 
 permissions:
@@ -22,12 +22,23 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - name: Syntax check (server + browser code)
+      - name: Syntax check (9 services, shared toolkit, web app)
         run: npm run check
-      - name: Tests (eligibility, community flow, forecast, security, push)
+      # The tests boot the gateway + 8 services in one process (real HTTP, in-memory event bus).
+      - name: Tests (gateway, sagas, events, composition, medical rules, forecast, push)
         run: npm test
       # Reported, not blocking: today's only finding is `tar`, used by sqlite3's installer
       # (not at runtime) and with no fix compatible with sqlite3 yet. Make it blocking once fixed.
       - name: Dependency audit (high and critical only)
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+      - name: Build the 9 service images
+        run: docker compose build

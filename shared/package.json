@@ -1,0 +1,13 @@
+{
+  "name": "@bloodlink/shared",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BloodLink microservices toolkit: service factory, RabbitMQ event bus with outbox, resilient REST client, Moroccan medical rules",
+  "main": "src/index.js",
+  "license": "ISC",
+  "dependencies": {
+    "amqplib": "^0.10.4",
+    "express": "^4.21.2",
+    "sqlite3": "^6.0.1"
+  }
+}

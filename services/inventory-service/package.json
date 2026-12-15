@@ -1,0 +1,14 @@
+{
+  "name": "@bloodlink/inventory-service",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BloodLink inventory-service: transfusion centers, blood stocks, movements, shortage forecast",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@bloodlink/shared": "file:../../shared"
+  }
+}

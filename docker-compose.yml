@@ -1,0 +1,134 @@
+# BloodLink — the whole platform on one machine (free: Docker Desktop / Docker Engine).
+#   docker compose up --build -d      ->  http://localhost:3000
+#   RabbitMQ console                  ->  http://localhost:15672  (bloodlink / bloodlink)
+# Only the gateway (3000) and the RabbitMQ console are published; the services talk on the private network.
+name: bloodlink
+
+x-env: &env
+  RABBITMQ_URL: amqp://bloodlink:bloodlink@rabbitmq:5672
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:-bloodlink-internal-dev-token}
+  JWT_SECRET: ${JWT_SECRET:-}
+  AUTH_URL: http://auth-service:3001
+  DONOR_URL: http://donor-service:3002
+  INVENTORY_URL: http://inventory-service:3003
+  REQUEST_URL: http://request-service:3004
+  MATCHING_URL: http://matching-service:3005
+  NOTIFICATION_URL: http://notification-service:3006
+  REWARD_URL: http://reward-service:3007
+  AUDIT_URL: http://audit-service:3008
+
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: bloodlink
+      RABBITMQ_DEFAULT_PASS: bloodlink
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: auth-service } }
+    environment: { <<: *env, PORT: "3001" }
+    volumes: [auth-data:/data]
+
+  donor-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: donor-service } }
+    environment:
+      <<: *env
+      PORT: "3002"
+      BL_INTERVAL_DAYS_M: ${BL_INTERVAL_DAYS_M:-60}
+      BL_INTERVAL_DAYS_F: ${BL_INTERVAL_DAYS_F:-90}
+      BL_MAX_PER_YEAR_M: ${BL_MAX_PER_YEAR_M:-5}
+      BL_MAX_PER_YEAR_F: ${BL_MAX_PER_YEAR_F:-3}
+    volumes: [donor-data:/data]
+
+  inventory-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: inventory-service } }
+    environment: { <<: *env, PORT: "3003" }
+    volumes: [inventory-data:/data]
+
+  request-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: request-service } }
+    environment: { <<: *env, PORT: "3004" }
+    volumes: [request-data:/data]
+
+  matching-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: matching-service } }
+    environment:
+      <<: *env
+      PORT: "3005"
+      BL_INTERVAL_DAYS_M: ${BL_INTERVAL_DAYS_M:-60}
+      BL_INTERVAL_DAYS_F: ${BL_INTERVAL_DAYS_F:-90}
+      BL_MAX_PER_YEAR_M: ${BL_MAX_PER_YEAR_M:-5}
+      BL_MAX_PER_YEAR_F: ${BL_MAX_PER_YEAR_F:-3}
+    volumes: [matching-data:/data]
+
+  notification-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: notification-service } }
+    environment:
+      <<: *env
+      PORT: "3006"
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@bloodlink.ma}
+    volumes: [notification-data:/data]
+
+  reward-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: reward-service } }
+    environment: { <<: *env, PORT: "3007" }
+    volumes: [reward-data:/data]
+
+  audit-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: audit-service } }
+    environment: { <<: *env, PORT: "3008" }
+    volumes: [audit-data:/data]
+
+  api-gateway:
+    <<: *service
+    build: { context: ., args: { SERVICE: api-gateway } }
+    environment: { <<: *env, PORT: "3000" }
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth-service
+      - donor-service
+      - inventory-service
+      - request-service
+      - matching-service
+      - notification-service
+      - reward-service
+      - audit-service
+
+volumes:
+  rabbitmq-data:
+  auth-data:
+  donor-data:
+  inventory-data:
+  request-data:
+  matching-data:
+  notification-data:
+  reward-data:
+  audit-data:

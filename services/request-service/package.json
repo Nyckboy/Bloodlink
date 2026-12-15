@@ -1,0 +1,14 @@
+{
+  "name": "@bloodlink/request-service",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BloodLink request-service: urgent & community blood requests, donor answers, reports, moderation",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@bloodlink/shared": "file:../../shared"
+  }
+}

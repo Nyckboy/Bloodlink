@@ -1,34 +1,33 @@
 {
-  "name": "bloodlink-platform",
-  "version": "1.0.0",
-  "description": "BloodLink — blood donation network for Morocco (web, zero cost)",
-  "main": "src/server.js",
+  "name": "bloodlink-microservices",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BloodLink — blood donation network for Morocco, as independent microservices (web, zero cost)",
+  "workspaces": [
+    "shared",
+    "services/*"
+  ],
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "start": "node scripts/start-all.js",
+    "dev": "node scripts/start-all.js --watch",
+    "rabbitmq": "docker compose up -d rabbitmq",
+    "up": "docker compose up --build -d",
+    "down": "docker compose down",
+    "reset-data": "node scripts/reset-data.js",
     "test": "jest --runInBand",
     "check": "node scripts/check-syntax.js"
   },
   "keywords": [
     "blood-donation",
-    "authentication",
+    "microservices",
+    "rabbitmq",
+    "api-gateway",
     "nodejs",
     "express",
     "sqlite"
   ],
   "author": "BloodLink team (EMSI PFA)",
   "license": "ISC",
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "cookie-parser": "^1.4.7",
-    "cors": "^2.8.5",
-    "express": "^4.21.2",
-    "express-rate-limit": "^8.7.6",
-    "helmet": "^9.0.0",
-    "jsonwebtoken": "^9.0.2",
-    "sqlite3": "^6.0.1",
-    "web-push": "^3.6.7"
-  },
   "devDependencies": {
     "jest": "^30.5.2",
     "supertest": "^7.3.2"
@@ -38,6 +37,9 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "testTimeout": 20000
+    "testTimeout": 30000,
+    "roots": [
+      "<rootDir>/tests"
+    ]
   }
 }

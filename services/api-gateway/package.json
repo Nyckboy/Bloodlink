@@ -1,0 +1,20 @@
+{
+  "name": "@bloodlink/api-gateway",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BloodLink API gateway: single entry point, JWT check, rate limiting, routing to the microservices, serves the PWA",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@bloodlink/shared": "file:../../shared",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

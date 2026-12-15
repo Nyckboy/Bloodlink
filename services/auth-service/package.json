@@ -1,0 +1,16 @@
+{
+  "name": "@bloodlink/auth-service",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BloodLink auth-service: accounts, credentials, JWT sessions, password reset, referral codes",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@bloodlink/shared": "file:../../shared",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
