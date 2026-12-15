@@ -5,11 +5,11 @@
 > Donors are alerted **only when their blood type is needed nearby**, centers manage their stock in
 > real time, and **anyone** can ask for blood for a patient, always through a verified blood center.
 
-EMSI PFA project (cahier des charges *BloodLink v2*). This branch is the **microservices version**:
+EMSI PFA project (cahier des charges *BloodLink v2*). This is the **microservices version**:
 an **API gateway** and **8 independent services** (auth, donor, inventory, request, matching,
 notification, reward, audit), each with **its own database** and its own logic, talking through
 **REST** and **RabbitMQ events** — see [section 5](#5-architecture). The web app (installable PWA) is
-the same as in the single-server prototype on [`main`](https://github.com/Nyckboy/Bloodlink/tree/main).
+the same as in the single-server prototype at [commit `63649a1`](https://github.com/Nyckboy/Bloodlink/tree/63649a1).
 
 ---
 
@@ -149,7 +149,6 @@ Requirements: **Node.js 20+** (tested on 20, 22 and 24) and **Docker** (for Rabb
 ```bash
 git clone https://github.com/Nyckboy/Bloodlink.git
 cd Bloodlink
-git checkout feature/microservices
 docker compose up --build -d     # http://localhost:3000 · RabbitMQ console http://localhost:15672
 ```
 
@@ -620,7 +619,7 @@ architecture with free, light equivalents, so each can be swapped later without 
 
 The teammates' TypeScript implementation lives on
 [`feat/sprint1-socle`](https://github.com/Nyckboy/Bloodlink/tree/feat/sprint1-socle); the
-single-server prototype stays on [`main`](https://github.com/Nyckboy/Bloodlink/tree/main).
+single-server prototype stays at [commit `63649a1`](https://github.com/Nyckboy/Bloodlink/tree/63649a1).
 
 ---
 
