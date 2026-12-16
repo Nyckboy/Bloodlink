@@ -18,15 +18,17 @@ Every event is published on the topic exchange **`bloodlink.events`** with the e
 
 ## Events
 
-| Event | Producer | Consumers | Status |
+| Event | Producer | Consumers | What it carries |
 |---|---|---|---|
-| `donor.updated` | donor-service | matching-service (read model) | produced ✅ |
-| `donors.matched` | request-service | notification-service | produced ✅ (once matching exists) |
-| `request.response` | request-service | notification-service (WebSocket to centre) | produced ✅ |
-| `request.closed` | request-service | notification-service | produced ✅ |
-| `donation.confirmed` | request-service ✅ | donor-service ✅, inventory-service ✅, reward-service, matching-service | produced and consumed ✅ |
-| `stock.low` | inventory-service ✅ | request-service ✅ (pre-filled request) | ✅ |
-| `donor.eligible.again` | reward-service | notification-service | S4 |
+| `donor.updated` | donor-service | matching-service (PostGIS read model) | profile, location, availability, radius, last 12 months of donation dates |
+| `donors.matched` | request-service | notification-service (alert the donors) | `kind` URGENT or COMMUNITY, donor ids + distance, centre, hospital |
+| `request.response` | request-service | notification-service (agents live; family for COMMUNITY) | response status, donor blood type, `requesterId` |
+| `request.closed` | request-service | notification-service (tell donors still on the way) | reason, `pendingDonorIds` |
+| `donation.confirmed` | request-service | donor-service (history), inventory-service (+1 bag unless `forPatient`) | donor, centre, blood type, `forPatient` |
+| `stock.low` | inventory-service | request-service (pre-filled request), notification-service (agents) | units, threshold |
+| `stock.shortage.forecast` | inventory-service (hourly job) | notification-service (invite eligible donors of that type, tell agents) | units, use per day, days left, empty date, week |
+| `community.verified` | request-service | notification-service (tell the family) | request, requester, centre name |
+| `donor.eligible.again` | reward-service (S4) | notification-service | donor |
 
 ## Queues and rules
 

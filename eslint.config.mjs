@@ -20,5 +20,10 @@ export default tseslint.config(
       sourceType: 'module',
       globals: { process: 'readonly', console: 'readonly', fetch: 'readonly', URLSearchParams: 'readonly' }
     }
+  },
+  {
+    // Service worker: runs in the browser's worker scope
+    files: ['apps/web/public/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: { self: 'readonly', URL: 'readonly' } }
   }
 );

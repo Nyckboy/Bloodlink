@@ -15,7 +15,10 @@ services/
   api-gateway/   single entry point: Keycloak JWT check, routing, rate limiting
   donor-service/ donor profile, availability, radius, donation history (Postgres + PostGIS, Prisma)
   inventory-service/ centres, stock per blood type, thresholds, stock.low (Postgres, Prisma)
-  request-service/ urgent requests, donor responses, confirmation, auto-close, stock.low suggestions
+  request-service/ urgent requests, donor responses, confirmation, auto-close, stock.low suggestions,
+                 community requests (anyone asks blood for a patient, given at a verified centre)
+  matching-service/ PostGIS read model of donors: compatible + eligible + within their alert radius
+  notification-service/ in-app inbox (MongoDB), live Socket.IO, web push (VAPID), email (SMTP)
 apps/
   web/           React + Vite + Tailwind app: donor, centre agent and admin screens (FR/AR, RTL)
 infra/
@@ -24,7 +27,14 @@ docs/            cahier des charges, plan, event catalog
 legacy/          first prototype (monolith, SQLite): reference only, not maintained
 ```
 
-Planned next: matching and notification (S3), reward (S4).
+Planned next: reward (S4).
+
+## Main features
+
+- **Urgent requests (centres):** a centre agent publishes a need. matching-service picks donors who are compatible (ABO/Rh), eligible and within their own alert radius, and notification-service alerts them (in app, live, push, email).
+- **Community requests (anyone):** a person asks blood for a patient (`/community`). The donation always happens at a verified transfusion centre, which can verify the request and confirms each donation. Rules from Law 03-94: no money (texts mentioning money are refused, a "money" report suspends at once), at most 3 open requests per person, deadline within 7 days, the family's phone is shown only to donors who accept, the patient's name is shortened until then. 3 reports suspend a request until an admin restores or removes it.
+- **Moroccan donation rules:** 60 days between donations for men, 90 for women; at most 5 (men) / 3 (women) donations in 12 months; 18–65 years, ≥ 50 kg. Change them with env variables (`BL_INTERVAL_DAYS_M/F`, `BL_MAX_PER_YEAR_M/F`, `BL_MIN_AGE`, …) on donor-service and matching-service.
+- **Shortage forecast:** for each blood type, net use per day = (2 × average of the last 7 days + average of the last 28 days) / 3, and days left = bags / use. Shown on the centre's stock tiles. Under 7 days, inventory-service publishes `stock.shortage.forecast` (once per centre, type and week) and eligible donors of that type nearby are invited to come and give.
 
 ## Prerequisites
 
@@ -60,10 +70,10 @@ npm run db:generate             # generate each service's Prisma client
 # copy each .env.example to .env (services/*, apps/web)
 for f in services/*/.env.example apps/web/.env.example; do cp -n "$f" "${f%.example}"; done
 
-npm run infra:dev               # postgres, rabbitmq, keycloak, mailpit in Docker
-npm run db:deploy               # apply migrations to donor_db, inventory_db, request_db
-npm run dev                     # gateway + 3 services + web app, all with hot reload
-npm run seed:dev                # (once the stack runs) test centre CRTS Casablanca-Settat + its agent login
+npm run infra:dev               # postgres, mongo, rabbitmq, keycloak, mailpit in Docker
+npm run db:deploy               # apply migrations to donor_db, inventory_db, request_db, matching_db
+npm run dev                     # gateway + 5 services + web app, all with hot reload
+npm run seed:dev                # (once the stack runs) test centre, its agent, a donor in Casablanca, forecast history
 ```
 
 | Process                              | URL                                 |
@@ -71,6 +81,8 @@ npm run seed:dev                # (once the stack runs) test centre CRTS Casabla
 | Web app                              | http://localhost:5173               |
 | API gateway                          | http://localhost:8000               |
 | donor / inventory / request services | http://localhost:3001 / 3002 / 3003 |
+| matching / notification services     | http://localhost:3004 / 3005        |
+| Mailpit (emails sent in dev)         | http://localhost:8025               |
 
 - The Docker Postgres is published on **port 5433** on your machine, because a native PostgreSQL often already uses 5432.
 - If you also started the stack with Option A, stop its `api-gateway` and `donor-service` containers first (`docker compose -f infra/docker-compose.yml stop api-gateway donor-service`), so ports and queues aren't shared.
@@ -78,13 +90,15 @@ npm run seed:dev                # (once the stack runs) test centre CRTS Casabla
 
 **Centre agents:** self-registration in Keycloak gives the DONOR role. To make someone a centre agent, give them the `CENTER_AGENT` realm role in the Keycloak admin console (Users → user → Role mapping) until an admin screen exists. They then register their centre in the app, and an admin validates it.
 
-**Until matching-service exists (Sprint 3):** requests are created but no donor is alerted (the app says so).
+**Live updates** go through the gateway: `/socket.io` is tunnelled to notification-service (the Keycloak token is sent in the handshake). **Web push** needs HTTPS in production (localhost works in dev); the VAPID keys are generated once and kept in MongoDB.
+
+**Demo the forecast without waiting an hour:** `curl -X POST http://localhost:3002/internal/dev/forecast/run` runs the shortage job now (dev only, like `/internal/dev/centers/:id/history`, which the seed uses to add 28 days of past movements).
 
 ## Try it
 
 Demo accounts (dev only), all with the password `BloodLink2026!`:
 `donneur@bloodlink.ma` (DONOR), `centre@bloodlink.ma` (CENTER_AGENT), `admin@bloodlink.ma` (ADMIN).
-After `npm run seed:dev`: `casablanca@bloodlink.ma` (CENTER_AGENT of the verified centre CRTS Casablanca-Settat, with stock). Add more centres in the `AGENCIES` list of [scripts/seed-dev.mjs](scripts/seed-dev.mjs).
+After `npm run seed:dev`: `casablanca@bloodlink.ma` (CENTER_AGENT of the verified centre CRTS Casablanca-Settat, with stock) and `donneur.casa@bloodlink.ma` (O- donor living 2 km from it). Add more centres in the `AGENCIES` list of [scripts/seed-dev.mjs](scripts/seed-dev.mjs).
 
 ```bash
 # 1. Get a token (password grant is enabled for dev/Postman only)
@@ -112,6 +126,8 @@ The profile creation publishes `donor.updated` on RabbitMQ (see [docs/events.md]
 | PATCH  | `/api/donors/me`              | DONOR | D-01: update profile                         |
 | PATCH  | `/api/donors/me/availability` | DONOR | D-02: `available`, `alertRadiusKm` (5/10/20) |
 | GET    | `/api/donors/me/donations`    | DONOR | D-03: donation history                       |
+
+Other routes: `/api/requests` (urgent requests), `/api/community` (community requests: `feed`, `mine`, `center`, `moderation`), `/api/stocks/mine/forecast`, `/api/centers/directory` (verified centres, public fields), `/api/notifications` (inbox, read, push subscription).
 
 Errors always look like this: `{ "error": { "code", "message", "details?", "correlationId" } }`.
 
@@ -143,6 +159,8 @@ CI: [`infra/jenkins/Jenkinsfile`](infra/jenkins/Jenkinsfile) runs install, lint,
 
 Only environment variables change (`DATABASE_URL`, `RABBITMQ_URL`, `KEYCLOAK_ISSUER`, …):
 
-- Remove the dev-only published ports (postgres, rabbitmq 5672) and put HTTPS in front of the gateway and Keycloak.
+- Remove the dev-only published ports (postgres, mongo, rabbitmq 5672, mailpit) and put HTTPS in front of the gateway and Keycloak.
+- Set `SMTP_URL` on notification-service to a real mail provider (Mailpit only catches emails in dev).
+- `NODE_ENV=production` turns off the `/internal/dev/*` routes.
 - Run Keycloak with `start` instead of `start-dev`, and disable direct access grants on `bloodlink-web`.
 - Postgres and RabbitMQ can move to managed services (PostGIS required) to save RAM on the server.

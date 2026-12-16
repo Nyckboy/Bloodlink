@@ -7,7 +7,7 @@ pipeline {
 
   environment {
     CI = 'true'
-    SERVICES = 'api-gateway donor-service inventory-service request-service'
+    SERVICES = 'api-gateway donor-service inventory-service request-service matching-service notification-service'
   }
 
   stages {

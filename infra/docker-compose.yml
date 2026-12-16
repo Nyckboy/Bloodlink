@@ -36,6 +36,7 @@ services:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-bloodlink}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-bloodlink_dev}
     volumes: [mongodata:/data/db]
+    ports: ['27017:27017'] # dev only: notification-service running on the host
     networks: [bloodlink]
 
   redis:
@@ -84,7 +85,8 @@ services:
   mailpit:
     image: axllent/mailpit:v1.21
     restart: unless-stopped
-    ports: ['8025:8025'] # web UI to read emails sent in dev (Keycloak verification, alerts)
+    # 8025: web UI to read emails sent in dev (Keycloak verification, alerts); 1025: SMTP for services on the host
+    ports: ['8025:8025', '1025:1025']
     networks: [bloodlink]
 
   # ---------- BloodLink services ----------
@@ -102,8 +104,9 @@ services:
       DONOR_SERVICE_URL: http://donor-service:3000
       INVENTORY_SERVICE_URL: http://inventory-service:3000
       REQUEST_SERVICE_URL: http://request-service:3000
+      NOTIFICATION_SERVICE_URL: http://notification-service:3000
     ports: ['8000:3000']
-    depends_on: [keycloak, donor-service, inventory-service, request-service]
+    depends_on: [keycloak, donor-service, inventory-service, request-service, notification-service]
 
   donor-service:
     <<: *node-service
@@ -141,8 +144,48 @@ services:
       <<: *node-env
       DATABASE_URL: postgresql://${POSTGRES_USER:-bloodlink}:${POSTGRES_PASSWORD:-bloodlink_dev}@postgres:5432/request_db
       INVENTORY_SERVICE_URL: http://inventory-service:3000
+      MATCHING_SERVICE_URL: http://matching-service:3000
+      DONOR_SERVICE_URL: http://donor-service:3000
     depends_on:
       postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  matching-service:
+    <<: *node-service
+    build:
+      context: ..
+      dockerfile: Dockerfile.service
+      args: { SERVICE: matching-service }
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgresql://${POSTGRES_USER:-bloodlink}:${POSTGRES_PASSWORD:-bloodlink_dev}@postgres:5432/matching_db
+      DONOR_SERVICE_URL: http://donor-service:3000
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  notification-service:
+    <<: *node-service
+    build:
+      context: ..
+      dockerfile: Dockerfile.service
+      args: { SERVICE: notification-service }
+    environment:
+      <<: *node-env
+      MONGO_URL: mongodb://${MONGO_INITDB_ROOT_USERNAME:-bloodlink}:${MONGO_INITDB_ROOT_PASSWORD:-bloodlink_dev}@mongo:27017/?authSource=admin
+      MONGO_DB: notification_db
+      DONOR_SERVICE_URL: http://donor-service:3000
+      INVENTORY_SERVICE_URL: http://inventory-service:3000
+      MATCHING_SERVICE_URL: http://matching-service:3000
+      KEYCLOAK_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}/realms/bloodlink
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/bloodlink/protocol/openid-connect/certs
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      SMTP_URL: smtp://mailpit:1025
+      APP_URL: ${APP_URL:-http://localhost:5173}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    depends_on:
+      mongo: { condition: service_started }
       rabbitmq: { condition: service_healthy }
 
 networks:
