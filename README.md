@@ -4,6 +4,8 @@ When a hospital runs short of a blood type, compatible, eligible donors nearby a
 This is an EMSI Casablanca PFA (2026–2027), built as Node.js/TypeScript microservices.
 See the [cahier des charges](docs/Cahier_des_charges_BloodLink_v2.pdf) and the [plan](docs/PLAN.md).
 
+**Team:** see [where we are](docs/STATUS.md) and the [rules for contributing](CONTRIBUTING.md) (one branch per feature, pull requests into `main`).
+
 ## Repository layout
 
 ```
@@ -27,7 +29,7 @@ docs/            cahier des charges, plan, event catalog
 legacy/          first prototype (monolith, SQLite): reference only, not maintained
 ```
 
-Planned next: reward (S4).
+Planned next: see [docs/STATUS.md](docs/STATUS.md).
 
 ## Main features
 
