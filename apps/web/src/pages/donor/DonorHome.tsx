@@ -105,7 +105,7 @@ function EligibilityCard({ donor }: { donor: Donor }) {
         {!e.eligible && !waiting && (
           <ul className="mt-1 list-inside list-disc text-sm text-stone-700">
             {e.reasons.map((r) => (
-              <li key={r}>{t(`donor.reasons.${r}`)}</li>
+              <li key={r}>{t(`donor.reasons.${r}`, { max: e.maxDonationsPerYear })}</li>
             ))}
           </ul>
         )}

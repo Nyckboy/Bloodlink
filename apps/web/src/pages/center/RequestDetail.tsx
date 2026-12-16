@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, Counts, DonorResponse, UrgentRequest } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
+import { useRealtime } from '../../lib/realtime';
 import { formatDateTime, formatKm } from '../../lib/format';
 import {
   BloodType,
@@ -22,6 +23,11 @@ export function RequestDetail() {
   const { id } = useParams();
   const { t } = useTranslation();
   const req = useAsync(() => api<Detail>(`/requests/${id}`), [id]);
+  // Donors' answers appear live (notification-service pushes request.updated to the centre's agents)
+  useRealtime<{ requestId: string }>(
+    'request.updated',
+    useCallback((e) => e.requestId === id && void req.reload(), [id, req.reload])
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

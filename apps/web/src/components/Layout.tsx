@@ -2,6 +2,8 @@ import { ReactNode } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../lib/auth';
+import { disconnectRealtime } from '../lib/realtime';
+import { NotificationBell } from './NotificationBell';
 
 export function Logo() {
   return (
@@ -34,10 +36,13 @@ export function Layout({ children }: { children: ReactNode }) {
   if (user?.roles.includes('DONOR'))
     links.push(
       { to: '/donor', label: t('nav.dashboard') },
+      { to: '/donor/centers', label: t('nav.centersMap') },
       { to: '/donor/profile', label: t('nav.profile') }
     );
   if (user?.roles.includes('CENTER_AGENT')) links.push({ to: '/center', label: t('nav.myCenter') });
   if (user?.roles.includes('ADMIN')) links.push({ to: '/admin', label: t('admin.title') });
+  // Everyone can ask blood for a patient
+  if (user) links.push({ to: '/community', label: t('nav.community') });
 
   return (
     <div className="min-h-screen">
@@ -59,11 +64,15 @@ export function Layout({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-2 text-sm">
+            <NotificationBell />
             <LanguageSwitch />
             <span className="hidden text-stone-500 sm:inline">{user?.name}</span>
             <button
               type="button"
-              onClick={logout}
+              onClick={() => {
+                disconnectRealtime();
+                logout();
+              }}
               className="rounded-lg px-2.5 py-1.5 text-stone-700 hover:bg-stone-100"
             >
               {t('nav.logout')}

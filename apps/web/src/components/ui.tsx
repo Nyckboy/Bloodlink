@@ -132,7 +132,13 @@ const STATUS_TONE: Record<string, Tone> = {
   NOT_ELIGIBLE: 'red',
   PENDING: 'amber',
   VERIFIED: 'green',
-  REJECTED: 'red'
+  REJECTED: 'red',
+  SUSPENDED: 'amber',
+  REMOVED: 'gray',
+  SHORTAGE_SOON: 'red',
+  WATCH: 'amber',
+  OK: 'green',
+  STABLE: 'gray'
 };
 
 export function StatusBadge({ status }: { status: string }) {

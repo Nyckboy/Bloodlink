@@ -10,6 +10,8 @@ import { DonorProfile } from './pages/donor/DonorProfile';
 import { CenterHome } from './pages/center/CenterHome';
 import { RequestDetail } from './pages/center/RequestDetail';
 import { AdminHome } from './pages/admin/AdminHome';
+import { CommunityPage } from './pages/community/CommunityPage';
+import { CentersMap } from './pages/donor/CentersMap';
 
 function homeFor(roles: Role[]) {
   if (roles.includes('ADMIN')) return '/admin';
@@ -54,6 +56,15 @@ export function App() {
             </RequireRole>
           }
         />
+        <Route
+          path="/donor/centers"
+          element={
+            <RequireRole role="DONOR">
+              <CentersMap />
+            </RequireRole>
+          }
+        />
+        <Route path="/community" element={<CommunityPage />} />
         <Route
           path="/center"
           element={

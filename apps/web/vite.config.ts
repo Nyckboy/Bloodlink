@@ -8,6 +8,14 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: { '/api': { target: process.env.GATEWAY_URL ?? 'http://localhost:8000', changeOrigin: true } }
+    proxy: {
+      '/api': { target: process.env.GATEWAY_URL ?? 'http://localhost:8000', changeOrigin: true },
+      // Live notifications (Socket.IO, WebSocket upgrade included)
+      '/socket.io': {
+        target: process.env.GATEWAY_URL ?? 'http://localhost:8000',
+        changeOrigin: true,
+        ws: true
+      }
+    }
   }
 });

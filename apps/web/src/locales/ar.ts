@@ -9,6 +9,8 @@ const ar: Messages = {
     stock: 'المخزون',
     myCenter: 'مركزي',
     centers: 'المراكز',
+    community: 'لمريض',
+    centersMap: 'مراكز التبرع',
     logout: 'تسجيل الخروج',
     language: 'Français'
   },
@@ -59,7 +61,13 @@ const ar: Messages = {
     NOT_ELIGIBLE: 'غير مؤهل في المركز',
     PENDING: 'في انتظار التحقق',
     VERIFIED: 'موثّق',
-    REJECTED: 'مرفوض'
+    REJECTED: 'مرفوض',
+    SUSPENDED: 'معلق',
+    REMOVED: 'محذوف',
+    SHORTAGE_SOON: 'نفاد < 7 أيام',
+    WATCH: 'للمراقبة',
+    OK: 'جيد',
+    STABLE: 'مستقر'
   },
   donor: {
     welcome: 'مرحبًا {{name}}',
@@ -71,7 +79,8 @@ const ar: Messages = {
     reasons: {
       AGE: 'العمر خارج الفئة 18–65 سنة (أو تاريخ الميلاد غير مُدخل).',
       WEIGHT: 'الوزن أقل من 50 كلغ (أو غير مُدخل).',
-      RECOVERY_PERIOD: 'فترة التعافي منذ آخر تبرع.'
+      RECOVERY_PERIOD: 'فترة التعافي منذ آخر تبرع.',
+      YEARLY_LIMIT: 'تم بلوغ الحد الأقصى للتبرعات خلال 12 شهرًا ({{max}} في السنة).'
     },
     availability: 'التوفر',
     available: 'أنا متاح لتلقي التنبيهات',
@@ -178,6 +187,124 @@ const ar: Messages = {
     belowThreshold: '{{count}} مركز تحت العتبة',
     perCenter: 'المخزون حسب المركز',
     noCenters: 'لا توجد مراكز.'
+  },
+  notifications: {
+    title: 'الإشعارات',
+    open: 'فتح الإشعارات',
+    empty: 'لا توجد إشعارات.',
+    markAll: 'تعليم الكل كمقروء',
+    enablePush: 'تفعيل الإشعارات على هذا الجهاز',
+    pushOn: 'الإشعارات مفعلة على هذا الجهاز',
+    disablePush: 'إيقاف',
+    pushUnsupported: 'هذا المتصفح لا يدعم الإشعارات.',
+    pushDenied: 'تم رفض الإشعارات في المتصفح.',
+    types: {
+      REQUEST_ALERT: {
+        title: 'حاجة {{urgency}}: {{types}} في {{centerName}}',
+        body: 'على بعد {{distanceKm}} كلم منك. أجب من لوحة القيادة.'
+      },
+      REQUEST_CLOSED: { title: 'تم إغلاق الطلب', body: 'الطلب الذي قبلته مغلق: لا داعي للتنقل.' },
+      DONOR_RESPONSE: { title: 'رد متبرع {{bloodType}}: {{status}}', body: 'افتح متابعة الطلب.' },
+      DONATION_CONFIRMED: { title: 'تم تأكيد تبرعك، شكرًا!', body: 'يمكن أن يساعد حتى 3 مرضى.' },
+      STOCK_LOW: {
+        title: 'مخزون {{bloodType}} منخفض: {{units}}/{{minThreshold}}',
+        body: 'طلب معبأ مسبقًا في انتظارك.'
+      },
+      ELIGIBLE_AGAIN: { title: 'يمكنك التبرع من جديد', body: 'انتهت فترة التعافي.' },
+      SHORTAGE_FORECAST: {
+        title: 'نقص قريب في {{bloodType}} في {{centerName}}',
+        body: 'النفاد متوقع حوالي {{emptyOn}}. أنت مؤهل: تبرع هذا الأسبوع.'
+      },
+      STOCK_FORECAST: {
+        title: 'توقع: نفاد {{bloodType}} حوالي {{emptyOn}}',
+        body: 'تمت دعوة {{invited}} متبرع(ين) مؤهل(ين) للتبرع.'
+      },
+      COMMUNITY_ALERT: {
+        title: 'مطلوب {{types}} لمريض',
+        body: 'التبرع في {{centerName}} لمريض في {{hospitalName}} ({{distanceKm}} كلم).'
+      },
+      COMMUNITY_RESPONSE: {
+        title: '{{donorFirstName}} ({{bloodType}}) قادم للتبرع',
+        body: 'رقمه في « طلباتي ».'
+      },
+      COMMUNITY_DONATED: { title: 'أكد المركز تبرعًا', body: 'شكرًا للمتبرع!' },
+      COMMUNITY_VERIFIED: {
+        title: 'تم التحقق من الطلب من طرف {{centerName}}',
+        body: 'يرى المتبرعون الآن شارة « موثق ».'
+      }
+    }
+  },
+  forecast: {
+    title: 'التوقع',
+    daysLeft: '≈ {{count}} ي',
+    perDay: '{{count}}/يوم',
+    stable: 'مستقر',
+    hint: 'محسوب على حركات آخر 28 يومًا (آخر 7 أيام بوزن مضاعف). تحت 7 أيام، تتم دعوة المتبرعين المؤهلين من نفس الفصيلة.'
+  },
+  community: {
+    title: 'طلبات لمريض',
+    subtitle: 'يمكن للجميع طلب الدم لقريب. يتم التبرع دائمًا في مركز تحاقن دم موثق.',
+    tabs: { feed: 'طلبات مفتوحة', mine: 'طلباتي', new: 'طلب جديد' },
+    legal: 'التبرع بالدم تطوعي ومجاني (القانون 03-94): لا تدفع ولا تقبل المال أبدًا.',
+    emptyFeed: 'لا توجد طلبات مفتوحة حاليًا.',
+    emptyMine: 'لم تنشر أي طلب.',
+    patient: 'المريض',
+    hospital: 'المستشفى',
+    collectAt: 'التبرع في',
+    verified: 'موثق من طرف المركز',
+    alerted: 'تم تنبيهك',
+    compatible: 'متوافق مع فصيلتك',
+    incompatible: 'فصيلة غير متوافقة',
+    noProfile: 'أنشئ ملفك كمتبرع للرد.',
+    accept: 'سآتي للتبرع',
+    decline: 'لا أستطيع',
+    accepted: 'شكرًا! اذهب إلى المركز وقل إنه من أجل {{patient}}.',
+    familyPhone: 'رقم العائلة',
+    report: 'إبلاغ',
+    reportTitle: 'لماذا تبلغ عن هذا الطلب؟',
+    reasons: { FAKE: 'طلب مزيف', MONEY: 'طلب مال', DUPLICATE: 'مكرر', OTHER: 'آخر' },
+    reported: 'شكرًا، تم الإبلاغ عن الطلب.',
+    progress: '{{donated}}/{{needed}} تبرع · {{accepted}} في الطريق',
+    by: 'نشره {{name}}',
+    relations: { SELF: 'أنا', FAMILY: 'العائلة', FRIEND: 'صديق(ة)', OTHER: 'آخر' },
+    form: {
+      patientName: 'اسم المريض',
+      relation: 'العلاقة بالمريض',
+      bloodType: 'فصيلة دم المريض',
+      units: 'عدد الأكياس',
+      hospital: 'مستشفى أو مصحة المريض',
+      center: 'مركز تحاقن الدم للتبرع',
+      centerHint: 'يُجمع الدم في المركز، وليس بجانب سرير المريض.',
+      phone: 'هاتف التواصل',
+      phoneHint: 'يظهر فقط للمتبرعين الذين يقبلون.',
+      publish: 'نشر الطلب',
+      published: 'تم نشر الطلب: تم تنبيه {{count}} متبرع(ين) متوافق(ين).',
+      maxOpen: '3 طلبات مفتوحة كحد أقصى لكل شخص.'
+    },
+    donors: 'المتبرعون القادمون',
+    noDonors: 'لم يرد أحد بعد.',
+    markArrived: 'وصل(ت)',
+    covered: 'تمت تغطية الحاجة',
+    cancelRequest: 'إلغاء',
+    cancelConfirm: 'إلغاء هذا الطلب؟ سيتم إخبار المتبرعين في الطريق.',
+    centerTitle: 'طلبات المرضى للتجميع هنا',
+    centerEmpty: 'لا توجد طلبات مرضى مرتبطة بمركزك.',
+    verify: 'توثيق الطلب',
+    verifyHint: 'أكد أن المريض متكفل به وأن الحاجة حقيقية.'
+  },
+  centers: {
+    title: 'مراكز التبرع',
+    subtitle: 'مراكز تحاقن الدم الموثقة حيث يمكنك التبرع.',
+    hours: 'التوقيت',
+    empty: 'لا يوجد مركز موثق حاليًا.'
+  },
+  moderation: {
+    title: 'الإشراف',
+    empty: 'لا توجد طلبات معلقة.',
+    reports: '{{count}} إبلاغ',
+    restore: 'استعادة',
+    remove: 'حذف',
+    removeConfirm: 'حذف هذا الطلب نهائيًا؟ سيتم إخبار المتبرعين في الطريق.'
   },
   errors: { notFound: 'الصفحة غير موجودة', noRole: 'حسابك ليس له دور بعد. اتصل بالمسؤول.' }
 };

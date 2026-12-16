@@ -14,6 +14,7 @@ import {
   Spinner,
   StatusBadge
 } from '../../components/ui';
+import { ModerationQueue } from './ModerationQueue';
 
 type Overview = {
   national: {
@@ -116,6 +117,8 @@ export function AdminHome() {
             </ul>
           )}
         </Card>
+
+        <ModerationQueue />
 
         <Card title={t('admin.national')}>
           {overview.error ? (

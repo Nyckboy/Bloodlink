@@ -7,6 +7,7 @@ import {
   BloodType as BT,
   Center,
   Counts,
+  ForecastRow,
   Stock,
   Suggestion,
   UrgentRequest
@@ -27,6 +28,7 @@ import {
 } from '../../components/ui';
 import { CenterRegister } from './CenterRegister';
 import { NewRequestForm, Prefill } from './NewRequestForm';
+import { CenterCommunity } from './CenterCommunity';
 
 export function CenterHome() {
   const { t } = useTranslation();
@@ -71,13 +73,14 @@ export function CenterHome() {
 function CenterDashboard({ center }: { center: Center }) {
   const { t } = useTranslation();
   const stocks = useAsync(() => api<Stock[]>('/stocks/mine'));
+  const forecast = useAsync(() => api<ForecastRow[]>('/stocks/mine/forecast'));
   const suggestions = useAsync(() => api<Suggestion[]>('/requests/suggestions'));
   const requests = useAsync(() => api<(UrgentRequest & { counts: Counts })[]>('/requests'));
   const [form, setForm] = useState<Prefill | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const afterStockChange = async (lowAlert: boolean) => {
-    await stocks.reload();
+    await Promise.all([stocks.reload(), forecast.reload()]);
     if (lowAlert) {
       setMessage(t('center.lowAlert'));
       // stock.low travels through RabbitMQ: give request-service a moment to create the suggestion.
@@ -153,7 +156,10 @@ function CenterDashboard({ center }: { center: Center }) {
           </Card>
         )}
 
-        <Card title={t('center.stock')}>
+        <Card
+          title={t('center.stock')}
+          actions={<span className="max-w-md text-xs text-stone-500">{t('forecast.hint')}</span>}
+        >
           {stocks.error ? (
             <ErrorBox error={stocks.error} onRetry={stocks.reload} />
           ) : !stocks.data ? (
@@ -161,7 +167,12 @@ function CenterDashboard({ center }: { center: Center }) {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {stocks.data.map((s) => (
-                <StockTile key={s.bloodType} stock={s} onChanged={afterStockChange} />
+                <StockTile
+                  key={s.bloodType}
+                  stock={s}
+                  forecast={forecast.data?.find((f) => f.bloodType === s.bloodType)}
+                  onChanged={afterStockChange}
+                />
               ))}
             </div>
           )}
@@ -202,6 +213,8 @@ function CenterDashboard({ center }: { center: Center }) {
             </ul>
           )}
         </Card>
+
+        <CenterCommunity />
       </div>
     </>
   );
@@ -213,7 +226,15 @@ const TILE_TONE = {
   HEALTHY: 'border-stone-200 bg-white'
 };
 
-function StockTile({ stock, onChanged }: { stock: Stock; onChanged: (lowAlert: boolean) => Promise<void> }) {
+function StockTile({
+  stock,
+  forecast,
+  onChanged
+}: {
+  stock: Stock;
+  forecast?: ForecastRow;
+  onChanged: (lowAlert: boolean) => Promise<void>;
+}) {
   const { t } = useTranslation();
   const [qty, setQty] = useState('1');
   const [threshold, setThreshold] = useState(String(stock.minThreshold));
@@ -252,6 +273,20 @@ function StockTile({ stock, onChanged }: { stock: Stock; onChanged: (lowAlert: b
       <p className="mt-3 text-3xl font-bold tabular-nums">
         {stock.units} <span className="text-sm font-normal text-stone-500">{t('common.units')}</span>
       </p>
+      {forecast && (
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone-600">
+          {t('forecast.title')} :{' '}
+          {forecast.daysLeft === null ? (
+            t('forecast.stable')
+          ) : (
+            <>
+              <StatusBadge status={forecast.status} />
+              <span>{t('forecast.daysLeft', { count: forecast.daysLeft })}</span>
+              <span>· {t('forecast.perDay', { count: forecast.dailyNeed })}</span>
+            </>
+          )}
+        </p>
+      )}
       <div className="mt-3 flex items-center gap-1.5">
         <Input
           aria-label={t('center.quantity')}
