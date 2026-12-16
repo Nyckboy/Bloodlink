@@ -1,10 +1,10 @@
 /* BloodLink service worker — installable web app + free web push (no Firebase). */
-const VERSION = 'bloodlink-v7';
+const VERSION = 'bloodlink-v8';
 const SHELL = [
   '/',
   '/index.html',
   '/css/styles.css',
-  '/js/app.js?v=7',
+  '/js/app.js?v=8',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png'

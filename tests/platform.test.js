@@ -305,6 +305,15 @@ describe('Admin (audit-service composition)', () => {
     const res = await request(app).get('/api/platform/admin/overview').set(auth('admin'));
     expect(res.status).toBe(200);
     expect(res.body.kpis.verifiedCenters).toBe(2);
+    const count = async (service, sql) => (await db(service).get(sql)).n;
+    const { kpis } = res.body;
+    expect(kpis.fulfilledRequests).toBe(
+      await count('request', `SELECT COUNT(*) AS n FROM urgent_requests WHERE statut = 'COUVERTE'`)
+      + await count('request', `SELECT COUNT(*) AS n FROM community_requests WHERE statut = 'COUVERTE'`));
+    expect(kpis.confirmedDonations).toBe(await count('donor', `SELECT COUNT(*) AS n FROM donations WHERE statut = 'CONFIRMED'`));
+    expect(kpis.newDonors30d).toBe(await count('donor', `SELECT COUNT(*) AS n FROM donors WHERE created_at >= datetime('now', '-30 days')`));
+    expect(kpis.pendingCenters).toBe(await count('inventory', `SELECT COUNT(*) AS n FROM blood_centers WHERE status = 'PENDING'`));
+    expect(Number(kpis.stockDays)).toBeCloseTo((parseFloat(kpis.nationalStockHealth) * 7) / 100, 1);
     expect(res.body.centers.length).toBeGreaterThanOrEqual(6);
     const services = new Set((await db('audit').all('SELECT DISTINCT service FROM audit_logs')).map(r => r.service));
     for (const s of ['auth-service', 'request-service', 'inventory-service']) expect(services.has(s)).toBe(true);

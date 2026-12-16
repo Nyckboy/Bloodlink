@@ -810,6 +810,12 @@ async function loadAdminWorkspace() {
     document.getElementById('adminKpiCenters').textContent = data.kpis.verifiedCenters;
     document.getElementById('adminKpiFulfilled').textContent = data.kpis.fulfilledRequests.toLocaleString();
     document.getElementById('adminKpiHealth').textContent = data.kpis.nationalStockHealth;
+    const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+    document.getElementById('adminKpiDonorsNote').textContent = `${data.kpis.newDonors30d.toLocaleString()} new in the last 30 days`;
+    document.getElementById('adminKpiCentersNote').textContent =
+      `In ${plural(data.kpis.coveredCities, 'city', 'cities')} · ${data.kpis.pendingCenters} pending`;
+    document.getElementById('adminKpiFulfilledNote').textContent = plural(data.kpis.confirmedDonations, 'confirmed donation', 'confirmed donations');
+    document.getElementById('adminKpiHealthNote').textContent = `About ${data.kpis.stockDays} days of the 7-day target`;
 
     document.getElementById('adminBloodChart').innerHTML = data.nationalByBloodType.map(b => {
       const color = b.pct < 45 ? 'bg-primary' : b.pct < 70 ? 'bg-warning' : 'bg-success';

@@ -7,8 +7,8 @@ module.exports = function adminController(ctx) {
     const [inventory, donors, requests] = await Promise.all([
       withFallback(clients.inventory.get('/internal/national', opts),
         { verifiedCenters: 0, nationalStockHealth: '0.0', nationalByBloodType: [], regionalHealth: [], centers: [], degraded: true }, 'national stocks'),
-      withFallback(clients.donor.get('/internal/stats', opts), { donors: 0, donations: 0, degraded: true }, 'donor stats'),
-      withFallback(clients.request.get('/internal/stats', opts), { fulfilledUrgent: 0, degraded: true }, 'request stats')
+      withFallback(clients.donor.get('/internal/stats', opts), { donors: 0, newDonors30d: 0, donations: 0, degraded: true }, 'donor stats'),
+      withFallback(clients.request.get('/internal/stats', opts), { fulfilledUrgent: 0, fulfilledCommunity: 0, degraded: true }, 'request stats')
     ]);
     const auditLogs = await ctx.all(`SELECT * FROM audit_logs ORDER BY id DESC LIMIT 12`);
     return res.json({
@@ -16,7 +16,12 @@ module.exports = function adminController(ctx) {
       kpis: {
         activeDonors: donors.donors,
         verifiedCenters: inventory.verifiedCenters,
-        fulfilledRequests: (requests.fulfilledUrgent || 0) + (donors.donations || 0),
+        fulfilledRequests: (requests.fulfilledUrgent || 0) + (requests.fulfilledCommunity || 0),
+        newDonors30d: donors.newDonors30d || 0,
+        confirmedDonations: donors.donations || 0,
+        coveredCities: new Set(inventory.regionalHealth.map(r => r.ville).filter(Boolean)).size,
+        pendingCenters: inventory.centers.filter(c => c.status === 'PENDING').length,
+        stockDays: ((Number(inventory.nationalStockHealth) * 7) / 100).toFixed(1),
         nationalStockHealth: `${inventory.nationalStockHealth}%`
       },
       nationalByBloodType: inventory.nationalByBloodType,

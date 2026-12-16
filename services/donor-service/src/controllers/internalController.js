@@ -118,8 +118,9 @@ module.exports = function internalController(ctx, profiles, donations) {
   // GET /internal/stats — national KPIs
   async function stats(req, res) {
     const donors = await ctx.get('SELECT COUNT(*) AS n FROM donors');
+    const recent = await ctx.get(`SELECT COUNT(*) AS n FROM donors WHERE created_at >= datetime('now', '-30 days')`);
     const donationsRow = await ctx.get(`SELECT COUNT(*) AS n FROM donations WHERE statut = 'CONFIRMED'`);
-    return res.json({ success: true, donors: donors.n, donations: donationsRow.n });
+    return res.json({ success: true, donors: donors.n, newDonors30d: recent.n, donations: donationsRow.n });
   }
 
   return { createProfile, getProfile, updateProfile, snapshot, recordDonation, dispatch, centerWorkspace, stats };

@@ -78,6 +78,10 @@
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .hidden { display: none !important; }
+    /* "hidden md:flex" and friends: the rule above must not win once the breakpoint is reached */
+    @media (min-width: 640px) { .hidden.sm\:inline-flex { display: inline-flex !important; } }
+    @media (min-width: 768px) { .hidden.md\:flex { display: flex !important; } }
+    #appShell [id] { scroll-margin-top: 80px; } /* sidebar links stop below the sticky top bar */
     html { scroll-behavior: smooth; }
 
     /* Zero-specificity fallback modal/form styles when external CDN is slow or blocked */
@@ -886,24 +890,24 @@
           <!-- Global KPIs -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-surface border border-outline-variant rounded-xl p-5">
-              <div class="text-xs font-semibold text-on-surface-variant uppercase">Total Active Donors</div>
-              <div id="adminKpiDonors" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">48,290</div>
-              <div class="text-xs text-success font-medium mt-1">+4.2% this month</div>
+              <div class="text-xs font-semibold text-on-surface-variant uppercase">Registered Donors</div>
+              <div id="adminKpiDonors" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">—</div>
+              <div id="adminKpiDonorsNote" class="text-xs text-outline font-medium mt-1"></div>
             </div>
             <div class="bg-surface border border-outline-variant rounded-xl p-5">
               <div class="text-xs font-semibold text-on-surface-variant uppercase">Verified Centers</div>
-              <div id="adminKpiCenters" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">16</div>
-              <div class="text-xs text-outline mt-1">Across 12 Moroccan regions</div>
+              <div id="adminKpiCenters" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">—</div>
+              <div id="adminKpiCentersNote" class="text-xs text-outline font-medium mt-1"></div>
             </div>
             <div class="bg-surface border border-outline-variant rounded-xl p-5">
-              <div class="text-xs font-semibold text-on-surface-variant uppercase">Fulfilled Requests (30d)</div>
-              <div id="adminKpiFulfilled" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">1,428</div>
-              <div class="text-xs text-success font-medium mt-1">94.2% on-time fulfillment</div>
+              <div class="text-xs font-semibold text-on-surface-variant uppercase">Covered Requests</div>
+              <div id="adminKpiFulfilled" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">—</div>
+              <div id="adminKpiFulfilledNote" class="text-xs text-outline font-medium mt-1"></div>
             </div>
             <div class="bg-surface border border-outline-variant rounded-xl p-5">
               <div class="text-xs font-semibold text-on-surface-variant uppercase">National Stock Health</div>
-              <div id="adminKpiHealth" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">78.4%</div>
-              <div class="text-xs text-warning font-medium mt-1">5.5 days avg. vs 7-day WHO target</div>
+              <div id="adminKpiHealth" class="font-display text-3xl font-extrabold text-on-surface mt-2 tabular-nums">—</div>
+              <div id="adminKpiHealthNote" class="text-xs text-outline font-medium mt-1"></div>
             </div>
           </div>
 
@@ -1539,6 +1543,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=7"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>
