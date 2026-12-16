@@ -45,6 +45,13 @@ export function inventoryRoutes(service: InventoryService): Router {
     })
   );
   router.get(
+    '/centers/directory',
+    requireAuth,
+    asyncHandler(async (_req, res) => {
+      res.json(await service.directory());
+    })
+  );
+  router.get(
     '/centers/:id',
     requireAuth,
     asyncHandler(async (req, res) => {
@@ -78,6 +85,13 @@ export function inventoryRoutes(service: InventoryService): Router {
     })
   );
   router.get(
+    '/stocks/mine/forecast',
+    requireRole('CENTER_AGENT'),
+    asyncHandler(async (req, res) => {
+      res.json(await service.myForecast(req.user!.id));
+    })
+  );
+  router.get(
     '/stocks/overview',
     requireRole('ADMIN'),
     asyncHandler(async (_req, res) => {
@@ -90,6 +104,36 @@ export function inventoryRoutes(service: InventoryService): Router {
     '/internal/members/:keycloakId/center',
     asyncHandler(async (req, res) => {
       res.json(await service.memberCenter(req.params.keycloakId));
+    })
+  );
+
+  // Dev only (never in production): back-dated movements so the forecast has a history.
+  if (process.env.NODE_ENV !== 'production') {
+    router.post(
+      '/internal/dev/centers/:centerId/history',
+      asyncHandler(async (req, res) => {
+        res.json(await service.seedHistory(req.params.centerId));
+      })
+    );
+    // Runs the hourly shortage forecast now (demo)
+    router.post(
+      '/internal/dev/forecast/run',
+      asyncHandler(async (_req, res) => {
+        res.json({ announced: await service.runShortageForecast() });
+      })
+    );
+  }
+
+  router.get(
+    '/internal/centers/:centerId',
+    asyncHandler(async (req, res) => {
+      res.json(await service.publicCenter(req.params.centerId));
+    })
+  );
+  router.get(
+    '/internal/centers/:centerId/members',
+    asyncHandler(async (req, res) => {
+      res.json(await service.centerMembers(req.params.centerId));
     })
   );
 

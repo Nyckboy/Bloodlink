@@ -8,7 +8,15 @@ export class InMemoryInventoryRepository implements InventoryRepository {
   centers: Center[] = [];
   members = new Map<string, string>();
   stocks: Stock[] = [];
-  movements: { centerId: string; bloodType: BloodType; delta: number; reason: MovementReason }[] = [];
+  movements: {
+    centerId: string;
+    bloodType: BloodType;
+    delta: number;
+    reason: MovementReason;
+    at?: string;
+  }[] = [];
+  forecastAlerts = new Set<string>();
+  clock = () => new Date();
 
   async createCenter(agentId: string, input: CenterInput, defaultThreshold: number) {
     const c: Center = {
@@ -35,6 +43,9 @@ export class InMemoryInventoryRepository implements InventoryRepository {
   async findCenter(id: string) {
     return this.centers.find((c) => c.id === id) ?? null;
   }
+  async listMembers(centerId: string) {
+    return [...this.members.entries()].filter(([, c]) => c === centerId).map(([k]) => k);
+  }
   async findCenterByMember(keycloakId: string) {
     const id = this.members.get(keycloakId);
     return id ? this.findCenter(id) : null;
@@ -58,7 +69,7 @@ export class InMemoryInventoryRepository implements InventoryRepository {
     if (s.units + delta < 0) return null;
     const before = s.units;
     s.units += delta;
-    this.movements.push({ centerId, bloodType, delta, reason });
+    this.movements.push({ centerId, bloodType, delta, reason, at: this.clock().toISOString() });
     return { before, after: s.units, minThreshold: s.minThreshold };
   }
   async setThreshold(centerId: string, bloodType: BloodType, minThreshold: number) {
@@ -66,6 +77,30 @@ export class InMemoryInventoryRepository implements InventoryRepository {
     const previousThreshold = s.minThreshold;
     s.minThreshold = minThreshold;
     return { units: s.units, previousThreshold };
+  }
+  async movementsSince(centerId: string, since: Date) {
+    return this.movements
+      .filter((m) => m.centerId === centerId && m.at && m.at >= since.toISOString())
+      .map((m) => ({ bloodType: m.bloodType, delta: m.delta, at: m.at! }));
+  }
+  async recordForecastAlert(centerId: string, bloodType: BloodType, week: number) {
+    const key = `${centerId}:${bloodType}:${week}`;
+    if (this.forecastAlerts.has(key)) return false;
+    this.forecastAlerts.add(key);
+    return true;
+  }
+  async insertHistory(
+    centerId: string,
+    rows: { bloodType: BloodType; delta: number; reason: MovementReason; at: Date }[]
+  ) {
+    for (const r of rows)
+      this.movements.push({
+        centerId,
+        bloodType: r.bloodType,
+        delta: r.delta,
+        reason: r.reason,
+        at: r.at.toISOString()
+      });
   }
   async ping() {
     return true;

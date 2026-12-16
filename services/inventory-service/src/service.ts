@@ -1,4 +1,12 @@
-import { BLOOD_TYPES, BloodType, computeStockStatus, crossedBelowThreshold } from '@bloodlink/domain';
+import {
+  BLOOD_TYPES,
+  BloodType,
+  computeStockStatus,
+  crossedBelowThreshold,
+  FORECAST_LOOKBACK_DAYS,
+  forecastStock,
+  forecastWeek
+} from '@bloodlink/domain';
 import { createEvent, EventEnvelope } from '@bloodlink/events';
 import { HttpError } from '@bloodlink/common';
 import type { Center, CenterInput, CenterStatus, InventoryRepository, Stock, StockView } from './model';
@@ -24,7 +32,8 @@ export class InventoryService {
   constructor(
     private readonly repo: InventoryRepository,
     private readonly publisher: Publisher,
-    private readonly logger: Log
+    private readonly logger: Log,
+    private readonly now: () => Date = () => new Date()
   ) {}
 
   // ---------- Centres ----------
@@ -47,11 +56,20 @@ export class InventoryService {
   }
 
   /** Public information of a verified centre (donors see where to go). */
+  private toPublic(c: Center) {
+    const { id, name, city, address, lat, lng, phone, openingHours } = c;
+    return { id, name, city, address, lat, lng, phone, openingHours };
+  }
+
   async publicCenter(id: string) {
     const c = await this.repo.findCenter(id);
     if (!c || c.status !== 'VERIFIED') throw HttpError.notFound('Centre not found');
-    const { id: cid, name, city, address, lat, lng, phone, openingHours } = c;
-    return { id: cid, name, city, address, lat, lng, phone, openingHours };
+    return this.toPublic(c);
+  }
+
+  /** Verified centres only: the map for donors and the centre picker of community requests. */
+  async directory() {
+    return (await this.repo.listCenters('VERIFIED')).map((c) => this.toPublic(c));
   }
 
   async setCenterStatus(id: string, status: 'VERIFIED' | 'REJECTED', reason?: string): Promise<Center> {
@@ -141,6 +159,11 @@ export class InventoryService {
 
   // ---------- Internal (service to service) ----------
 
+  /** Agents to notify about their centre (notification-service). */
+  async centerMembers(centerId: string) {
+    return { centerId, agentIds: await this.repo.listMembers(centerId) };
+  }
+
   async memberCenter(keycloakId: string) {
     const c = await this.repo.findCenterByMember(keycloakId);
     if (!c) throw HttpError.notFound('No centre for this agent');
@@ -163,6 +186,115 @@ export class InventoryService {
     if (!center) throw new Error(`Unknown centre ${centerId}`);
     const result = await this.repo.applyMovement(centerId, bloodType, UNITS_PER_DONATION, 'DONATION', null);
     if (!result) throw new Error('Stock update failed');
+  }
+
+  // ---------- Shortage forecast ----------
+
+  /** Days left per blood type, from the last 28 days of movements (see @bloodlink/domain forecast). */
+  async forecastFor(center: Center) {
+    const now = this.now();
+    const since = new Date(now.getTime() - FORECAST_LOOKBACK_DAYS * 86_400_000);
+    const [stocks, movements] = await Promise.all([
+      this.repo.listStocks(center.id),
+      this.repo.movementsSince(center.id, since)
+    ]);
+    return stocks.sort(sortStocks).map((s) => ({
+      bloodType: s.bloodType,
+      units: s.units,
+      ...forecastStock(
+        s.units,
+        movements.filter((m) => m.bloodType === s.bloodType),
+        now
+      )
+    }));
+  }
+
+  async myForecast(agentId: string) {
+    return this.forecastFor(await this.verifiedCenterOf(agentId));
+  }
+
+  /**
+   * Hourly job: a type that runs out within 7 days is announced once a week per centre,
+   * so notification-service invites eligible donors of that exact type before the crisis.
+   */
+  async runShortageForecast(): Promise<number> {
+    const week = forecastWeek(this.now());
+    let announced = 0;
+    for (const center of await this.repo.listCenters('VERIFIED')) {
+      for (const f of await this.forecastFor(center)) {
+        if (f.status !== 'SHORTAGE_SOON' || f.daysLeft === null || !f.emptyOn) continue;
+        if (!(await this.repo.recordForecastAlert(center.id, f.bloodType, week))) continue;
+        announced++;
+        try {
+          await this.publisher.publish(
+            createEvent(
+              'stock.shortage.forecast',
+              {
+                centerId: center.id,
+                centerName: center.name,
+                centerCity: center.city,
+                lat: center.lat,
+                lng: center.lng,
+                bloodType: f.bloodType,
+                units: f.units,
+                dailyNeed: f.dailyNeed,
+                daysLeft: f.daysLeft,
+                emptyOn: f.emptyOn,
+                week
+              },
+              { source: SERVICE_NAME }
+            )
+          );
+        } catch (err) {
+          this.logger.error({ err, centerId: center.id }, 'Failed to publish stock.shortage.forecast');
+        }
+      }
+    }
+    return announced;
+  }
+
+  /**
+   * Dev only: 28 days of realistic, deterministic movements so the forecast can be shown.
+   * Rare negative types are used faster than they are collected.
+   */
+  async seedHistory(centerId: string) {
+    const center = await this.repo.findCenter(centerId);
+    if (!center) throw HttpError.notFound('Centre not found');
+    const outPerDay: Record<BloodType, number> = {
+      'O-': 2.8,
+      'O+': 4,
+      'A-': 1,
+      'A+': 3.2,
+      'B-': 1.1,
+      'B+': 1.8,
+      'AB-': 0.4,
+      'AB+': 0.8
+    };
+    const inPerDay: Record<BloodType, number> = {
+      'O-': 1,
+      'O+': 3.9,
+      'A-': 0.9,
+      'A+': 3.2,
+      'B-': 0.6,
+      'B+': 1.8,
+      'AB-': 0.3,
+      'AB+': 0.8
+    };
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const rows: { bloodType: BloodType; delta: number; reason: 'IN' | 'OUT'; at: Date }[] = [];
+    const now = this.now().getTime();
+    for (const bloodType of BLOOD_TYPES) {
+      for (let day = FORECAST_LOOKBACK_DAYS; day >= 1; day--) {
+        const at = new Date(now - day * 86_400_000);
+        const out = Math.round(outPerDay[bloodType] * (0.6 + rand() * 0.8));
+        const inn = Math.round(inPerDay[bloodType] * (0.6 + rand() * 0.8));
+        if (out) rows.push({ bloodType, delta: -out, reason: 'OUT', at });
+        if (inn) rows.push({ bloodType, delta: inn, reason: 'IN', at });
+      }
+    }
+    await this.repo.insertHistory(center.id, rows);
+    return { centerId, movements: rows.length };
   }
 
   private async publishLow(

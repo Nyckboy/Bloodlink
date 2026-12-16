@@ -110,6 +110,30 @@ describe('centres (I-01)', () => {
     expect(res.body).toMatchObject({ id, status: 'VERIFIED', lat: center.lat });
     expect((await request(app).get('/internal/members/unknown/center')).status).toBe(404);
   });
+
+  it('lists verified centres only in the directory, and serves one internally', async () => {
+    const { app } = setup();
+    const id = await verifiedCenter(app);
+    await request(app)
+      .post('/centers')
+      .set({ 'x-user-id': 'agent-2', 'x-user-roles': 'CENTER_AGENT' })
+      .send({ ...center, name: 'Pending' });
+    const list = await request(app)
+      .get('/centers/directory')
+      .set({ 'x-user-id': 'd', 'x-user-roles': 'DONOR' });
+    expect(list.body.map((c: { id: string }) => c.id)).toEqual([id]);
+    expect(list.body[0]).not.toHaveProperty('createdBy');
+    expect((await request(app).get(`/internal/centers/${id}`)).body).toMatchObject({ id, name: center.name });
+  });
+
+  it('lists the agents of a centre for notifications', async () => {
+    const { app } = setup();
+    const id = await verifiedCenter(app);
+    expect((await request(app).get(`/internal/centers/${id}/members`)).body).toEqual({
+      centerId: id,
+      agentIds: ['agent-1']
+    });
+  });
 });
 
 describe('stock (I-02, I-03, I-04)', () => {
@@ -216,5 +240,44 @@ describe('donation.confirmed consumer', () => {
     });
     expect(repo.movements.at(-1)).toMatchObject({ reason: 'DONATION', delta: 1 });
     await expect(service.onDonationConfirmed('unknown', 'O-')).rejects.toThrow(/Unknown centre/);
+  });
+});
+
+describe('shortage forecast', () => {
+  it('shows days left per type from the movement history (dev seed)', async () => {
+    const { app } = setup();
+    const id = await verifiedCenter(app);
+    expect((await request(app).post(`/internal/dev/centers/${id}/history`)).body.movements).toBeGreaterThan(
+      300
+    );
+    // 5 O- bags left: O- is used ~1.8 bags/day more than collected in the seed history
+    await request(app).post('/stocks/mine/movements').set(agent).send({ bloodType: 'O-', delta: 5 });
+    const forecast = (await request(app).get('/stocks/mine/forecast').set(agent)).body;
+    expect(forecast).toHaveLength(8);
+    const oNeg = forecast.find((f: { bloodType: string }) => f.bloodType === 'O-');
+    expect(oNeg.status).toBe('SHORTAGE_SOON');
+    expect(oNeg.daysLeft).toBeLessThan(7);
+    expect(forecast.find((f: { bloodType: string }) => f.bloodType === 'AB+').status).toBe('STABLE');
+  });
+
+  it('announces a coming shortage once a week per centre and type', async () => {
+    const { app, service, publisher } = setup();
+    const id = await verifiedCenter(app);
+    await request(app).post(`/internal/dev/centers/${id}/history`);
+    await request(app).post('/stocks/mine/movements').set(agent).send({ bloodType: 'O-', delta: 5 });
+    const first = await service.runShortageForecast();
+    expect(first).toBeGreaterThanOrEqual(1);
+    expect(await service.runShortageForecast()).toBe(0);
+    const evt = publisher.events.find(
+      (e) => e.type === 'stock.shortage.forecast' && (e.payload as { bloodType: string }).bloodType === 'O-'
+    )!;
+    expect(evt.payload).toMatchObject({ centerId: id, centerName: center.name, units: 5, lat: center.lat });
+  });
+
+  it('is reserved to the agents of verified centres', async () => {
+    const { app } = setup();
+    await request(app).post('/centers').set(agent).send(center);
+    expect((await request(app).get('/stocks/mine/forecast').set(agent)).status).toBe(403);
+    expect((await request(app).get('/stocks/mine/forecast').set(admin)).status).toBe(403);
   });
 });

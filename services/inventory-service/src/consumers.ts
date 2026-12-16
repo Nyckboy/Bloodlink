@@ -7,6 +7,8 @@ export async function registerConsumers(bus: EventBus, service: InventoryService
     ['donation.confirmed'],
     async (event) => {
       const p = event.payload as EventPayload<'donation.confirmed'>;
+      // A donation given for a named patient (community request) is not general stock.
+      if (p.forPatient) return;
       await service.onDonationConfirmed(p.centerId, p.bloodType);
     },
     store

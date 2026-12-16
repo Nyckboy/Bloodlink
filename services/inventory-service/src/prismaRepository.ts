@@ -53,6 +53,14 @@ export class PrismaInventoryRepository implements InventoryRepository {
     return c ? toCenter(c) : null;
   }
 
+  async listMembers(centerId: string) {
+    const rows = await this.prisma.centerMember.findMany({
+      where: { centerId },
+      select: { keycloakId: true }
+    });
+    return rows.map((r) => r.keycloakId);
+  }
+
   async findCenterByMember(keycloakId: string) {
     const m = await this.prisma.centerMember.findUnique({ where: { keycloakId }, include: { center: true } });
     return m ? toCenter(m.center) : null;
@@ -105,6 +113,47 @@ export class PrismaInventoryRepository implements InventoryRepository {
       });
       await tx.stock.update({ where: { id: current.id }, data: { minThreshold } });
       return { units: current.units, previousThreshold: current.minThreshold };
+    });
+  }
+
+  async movementsSince(centerId: string, since: Date) {
+    const rows = await this.prisma.stockMovement.findMany({
+      where: { centerId, createdAt: { gte: since } },
+      select: { bloodType: true, delta: true, createdAt: true }
+    });
+    return rows.map((r) => ({
+      bloodType: r.bloodType as BloodType,
+      delta: r.delta,
+      at: r.createdAt.toISOString()
+    }));
+  }
+
+  async recordForecastAlert(centerId: string, bloodType: BloodType, week: number) {
+    try {
+      await this.prisma.forecastAlert.create({ data: { centerId, bloodType, week } });
+      return true;
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') return false;
+      throw err;
+    }
+  }
+
+  async insertHistory(
+    centerId: string,
+    rows: { bloodType: BloodType; delta: number; reason: MovementReason; at: Date }[]
+  ) {
+    // unitsAfter is not meaningful for synthetic history: the current level is kept.
+    await this.prisma.stockMovement.createMany({
+      data: rows.map((r) => ({
+        centerId,
+        bloodType: r.bloodType,
+        delta: r.delta,
+        unitsAfter: 0,
+        reason: r.reason,
+        actorId: null,
+        note: 'dev history',
+        createdAt: r.at
+      }))
     });
   }
 
