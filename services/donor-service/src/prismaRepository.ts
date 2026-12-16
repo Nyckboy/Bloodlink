@@ -1,7 +1,7 @@
 import { Prisma, PrismaClient } from '../generated/prisma';
 import type { BloodType, GeoPoint, Sex } from '@bloodlink/domain';
 import type { IdempotencyStore } from '@bloodlink/events';
-import type { Donation, Donor, DonorInput, DonorPatch, DonorRepository } from './model';
+import type { Donation, Donor, DonorContact, DonorInput, DonorPatch, DonorRepository } from './model';
 
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 const toDate = (s: string | null | undefined) => (s ? new Date(`${s}T00:00:00Z`) : s);
@@ -75,6 +75,12 @@ export class PrismaDonorRepository implements DonorRepository {
     return rows[0] ? toDonor(rows[0]) : null;
   }
 
+  async listPage(afterId: string | null, limit: number): Promise<Donor[]> {
+    const where = afterId ? Prisma.sql`WHERE id > ${afterId}::uuid` : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<DonorRow[]>`${SELECT_DONOR} ${where} ORDER BY id LIMIT ${limit}`;
+    return rows.map(toDonor);
+  }
+
   findByKeycloakId(keycloakId: string) {
     return this.one(Prisma.sql`keycloak_id = ${keycloakId}`);
   }
@@ -121,6 +127,15 @@ export class PrismaDonorRepository implements DonorRepository {
     return rows.map((r) => ({ ...r, date: day(r.date)!, bloodType: r.bloodType as BloodType }));
   }
 
+  async donationDatesSince(donorId: string, since: string): Promise<string[]> {
+    const rows = await this.prisma.donation.findMany({
+      where: { donorId, date: { gte: new Date(`${since}T00:00:00Z`) } },
+      select: { date: true },
+      orderBy: { date: 'desc' }
+    });
+    return rows.map((r) => day(r.date)!);
+  }
+
   async recordDonation(d: Donation): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.donation.findUnique({ where: { id: d.id } });
@@ -133,6 +148,22 @@ export class PrismaDonorRepository implements DonorRepository {
       });
       return true;
     });
+  }
+
+  async setEmail(id: string, email: string): Promise<void> {
+    // OR null: in SQL, NOT (email = x) is never true when email IS NULL
+    await this.prisma.donor.updateMany({
+      where: { id, OR: [{ email: null }, { email: { not: email } }] },
+      data: { email }
+    });
+  }
+
+  async contact(id: string): Promise<DonorContact | null> {
+    const d = await this.prisma.donor.findUnique({
+      where: { id },
+      select: { id: true, firstName: true, email: true }
+    });
+    return d ? { donorId: d.id, firstName: d.firstName, email: d.email } : null;
   }
 
   async ping(): Promise<boolean> {

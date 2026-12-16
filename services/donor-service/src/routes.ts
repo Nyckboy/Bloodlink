@@ -11,7 +11,7 @@ export function donorRoutes(service: DonorService): Router {
   me.get(
     '/',
     asyncHandler(async (req, res) => {
-      res.json(await service.getMe(req.user!.id));
+      res.json(await service.getMe(req.user!.id, req.user!.email));
     })
   );
 
@@ -19,7 +19,11 @@ export function donorRoutes(service: DonorService): Router {
     '/',
     asyncHandler(async (req, res) => {
       const { consent: _consent, ...input } = createDonorSchema.parse(req.body);
-      res.status(201).json(await service.createMe(req.user!.id, input, { correlationId: req.correlationId }));
+      res
+        .status(201)
+        .json(
+          await service.createMe(req.user!.id, input, { correlationId: req.correlationId }, req.user!.email)
+        );
     })
   );
 
@@ -48,5 +52,29 @@ export function donorRoutes(service: DonorService): Router {
   );
 
   router.use('/donors/me', me);
+  // ----- Internal: only reachable on the Docker network (the gateway does not route /internal) -----
+  router.get(
+    '/internal/donors/:donorId/card',
+    asyncHandler(async (req, res) => {
+      res.json(await service.card(req.params.donorId));
+    })
+  );
+
+  router.get(
+    '/internal/donors/:donorId/contact',
+    asyncHandler(async (req, res) => {
+      res.json(await service.contact(req.params.donorId));
+    })
+  );
+
+  router.get(
+    '/internal/donors',
+    asyncHandler(async (req, res) => {
+      const after = typeof req.query.after === 'string' && req.query.after ? req.query.after : null;
+      const limit = Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000);
+      res.json(await service.snapshots(after, limit));
+    })
+  );
+
   return router;
 }

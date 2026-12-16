@@ -17,6 +17,8 @@ model Donor {
   firstName        String    @map("first_name")
   lastName         String    @map("last_name")
   phone            String?
+  /// Login email copied from Keycloak, only for notification emails (never shown to centres).
+  email            String?
   bloodType        String?   @map("blood_type") // O-, O+, A-, A+, B-, B+, AB-, AB+
   birthDate        DateTime? @map("birth_date") @db.Date
   sex              String?   @db.Char(1) // M | F

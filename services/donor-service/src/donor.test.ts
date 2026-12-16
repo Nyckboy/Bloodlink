@@ -138,6 +138,31 @@ describe('donation.confirmed consumer (D-03)', () => {
     expect(me.body.eligibility.reasons).toEqual(['RECOVERY_PERIOD']);
   });
 
+  it('applies the yearly limit and sends recent donation dates to matching (M-01)', async () => {
+    const { app, service, publisher } = setup();
+    const created = await request(app).post('/donors/me').set(donorHeaders).send(profile);
+    const today = new Date();
+    const daysAgo = (n: number) => new Date(today.getTime() - n * 86_400_000).toISOString().slice(0, 10);
+    // 5 donations in the last 12 months, the latest 70 days ago (past the 60-day delay for men)
+    for (const [i, n] of [70, 135, 200, 265, 330, 400].entries()) {
+      await service.onDonationConfirmed({
+        id: `00000000-0000-4000-8000-00000000000${i}`,
+        donorId: created.body.id,
+        centerId: 'center-1',
+        requestId: null,
+        date: daysAgo(n),
+        volumeMl: 450,
+        bloodType: 'O-',
+        status: 'CONFIRMED'
+      });
+    }
+    const me = await request(app).get('/donors/me').set(donorHeaders);
+    expect(me.body.eligibility.reasons).toEqual(['YEARLY_LIMIT']);
+    expect(me.body.eligibility.maxDonationsPerYear).toBe(5);
+    const last = publisher.events.filter((e) => e.type === 'donor.updated').at(-1)!;
+    expect((last.payload as { recentDonationDates: string[] }).recentDonationDates).toHaveLength(5);
+  });
+
   it('fails for unknown donors so the message goes to the DLQ', async () => {
     const { service } = setup();
     await expect(
@@ -152,5 +177,53 @@ describe('donation.confirmed consumer (D-03)', () => {
         status: 'CONFIRMED'
       })
     ).rejects.toThrow(/Unknown donor/);
+  });
+});
+
+describe('GET /internal/donors (matching resync)', () => {
+  it('pages through donors without names, phones or addresses', async () => {
+    const { app } = setup();
+    for (const id of ['kc-a', 'kc-b', 'kc-c']) {
+      await request(app).post('/donors/me').set({ 'x-user-id': id, 'x-user-roles': 'DONOR' }).send(profile);
+    }
+    const first = await request(app).get('/internal/donors?limit=2');
+    expect(first.status).toBe(200);
+    expect(first.body.items).toHaveLength(2);
+    expect(first.body.items[0]).not.toHaveProperty('firstName');
+    expect(first.body.items[0]).not.toHaveProperty('phone');
+    expect(first.body.items[0]).toMatchObject({ bloodType: 'O-', recentDonationDates: [] });
+    const second = await request(app).get(`/internal/donors?limit=2&after=${first.body.next}`);
+    expect(second.body.items).toHaveLength(1);
+    expect(second.body.next).toBeNull();
+  });
+});
+
+describe('GET /internal/donors/:id/contact (notifications)', () => {
+  it('returns the first name and the login email forwarded by the gateway', async () => {
+    const { app } = setup();
+    const created = await request(app)
+      .post('/donors/me')
+      .set({ ...donorHeaders, 'x-user-email': 'youssef@example.ma' })
+      .send(profile);
+    const res = await request(app).get(`/internal/donors/${created.body.id}/contact`);
+    expect(res.body).toEqual({ donorId: created.body.id, firstName: 'Youssef', email: 'youssef@example.ma' });
+    expect((await request(app).get('/internal/donors/nope/contact')).status).toBe(404);
+  });
+});
+
+describe('GET /internal/donors/:id/card (community requests)', () => {
+  it('returns blood type, eligibility, first name and phone', async () => {
+    const { app } = setup();
+    const created = await request(app).post('/donors/me').set(donorHeaders).send(profile);
+    const res = await request(app).get(`/internal/donors/${created.body.id}/card`);
+    expect(res.body).toEqual({
+      donorId: created.body.id,
+      firstName: 'Youssef',
+      phone: profile.phone,
+      bloodType: 'O-',
+      eligible: true,
+      reasons: []
+    });
+    expect((await request(app).get('/internal/donors/nope/card')).status).toBe(404);
   });
 });

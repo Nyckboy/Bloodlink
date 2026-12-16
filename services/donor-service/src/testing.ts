@@ -1,5 +1,5 @@
 import type { EventEnvelope } from '@bloodlink/events';
-import type { Donation, Donor, DonorInput, DonorPatch, DonorRepository } from './model';
+import type { Donation, Donor, DonorContact, DonorInput, DonorPatch, DonorRepository } from './model';
 import type { Publisher } from './service';
 
 /** In-memory repository used by unit and route tests. */
@@ -34,12 +34,33 @@ export class InMemoryDonorRepository implements DonorRepository {
   async listDonations(donorId: string) {
     return this.donations.filter((d) => d.donorId === donorId).sort((a, b) => b.date.localeCompare(a.date));
   }
+  async listPage(afterId: string | null, limit: number) {
+    return [...this.donors]
+      .filter((d) => !afterId || d.id > afterId)
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .slice(0, limit);
+  }
+  async donationDatesSince(donorId: string, since: string) {
+    return this.donations
+      .filter((d) => d.donorId === donorId && d.date >= since)
+      .map((d) => d.date)
+      .sort()
+      .reverse();
+  }
   async recordDonation(d: Donation) {
     if (this.donations.some((x) => x.id === d.id)) return false;
     this.donations.push(d);
     const donor = (await this.findById(d.donorId))!;
     if (!donor.lastDonationDate || donor.lastDonationDate < d.date) donor.lastDonationDate = d.date;
     return true;
+  }
+  emails = new Map<string, string>();
+  async setEmail(id: string, email: string) {
+    this.emails.set(id, email);
+  }
+  async contact(id: string): Promise<DonorContact | null> {
+    const d = await this.findById(id);
+    return d ? { donorId: d.id, firstName: d.firstName, email: this.emails.get(id) ?? null } : null;
   }
   async ping() {
     return true;
