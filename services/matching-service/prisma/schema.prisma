@@ -1,0 +1,40 @@
+// matching-service owns matching_db: a read model of donors, fed by donor.updated events.
+// It never sends a donor's position anywhere: only the rounded distance leaves this service.
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model DonorProjection {
+  donorId             String                                 @id @map("donor_id") @db.Uuid
+  bloodType           String?                                @map("blood_type")
+  location            Unsupported("geography(Point, 4326)")?
+  alertRadiusKm       Int                                    @map("alert_radius_km")
+  available           Boolean
+  birthDate           DateTime?                              @map("birth_date") @db.Date
+  sex                 String?                                @db.Char(1)
+  weightKg            Float?                                 @map("weight_kg")
+  lastDonationDate    DateTime?                              @map("last_donation_date") @db.Date
+  recentDonationDates DateTime[]                             @map("recent_donation_dates") @db.Date
+  /// occurredAt of the event that wrote this row: older events are ignored (out-of-order delivery).
+  sourceAt            DateTime                               @map("source_at")
+  updatedAt           DateTime                               @updatedAt @map("updated_at")
+
+  @@index([location], type: Gist)
+  @@index([bloodType, available])
+  @@map("donor_projection")
+}
+
+model ProcessedEvent {
+  eventId     String   @map("event_id")
+  consumer    String
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@id([eventId, consumer])
+  @@map("processed_events")
+}
