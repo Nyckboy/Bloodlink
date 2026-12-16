@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import pinoHttp from 'pino-http';
-import { createProxyMiddleware } from 'http-proxy-middleware';
+import { createProxyMiddleware, type RequestHandler as ProxyHandler } from 'http-proxy-middleware';
 import {
   correlationId,
   errorHandler,
@@ -17,7 +17,20 @@ import {
 import { GatewayConfig } from './config';
 import { authenticate, stripIdentityHeaders, TokenVerifier } from './auth';
 
-export function createGateway(config: GatewayConfig, verify: TokenVerifier, logger: Logger): Express {
+/**
+ * Socket.IO tunnel to notification-service (live notifications). The gateway does not
+ * authenticate it: the token travels in the Socket.IO handshake and notification-service verifies it.
+ */
+export function createSocketProxy(target: string): ProxyHandler {
+  return createProxyMiddleware({ target, changeOrigin: true, ws: true, pathFilter: '/socket.io' });
+}
+
+export function createGateway(
+  config: GatewayConfig,
+  verify: TokenVerifier,
+  logger: Logger,
+  socketProxy?: ProxyHandler
+): Express {
   initMetrics('api-gateway');
   const app = express();
   app.disable('x-powered-by');
@@ -39,6 +52,7 @@ export function createGateway(config: GatewayConfig, verify: TokenVerifier, logg
     res.json({ status: 'UP', service: 'api-gateway', routes: config.routes.map((r) => r.prefix) });
   });
   app.use(metricsRouter());
+  if (socketProxy) app.use(socketProxy);
 
   app.use(
     '/api',

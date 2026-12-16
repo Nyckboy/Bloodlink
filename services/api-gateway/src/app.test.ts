@@ -4,7 +4,7 @@ import express from 'express';
 import request from 'supertest';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, KeyLike } from 'jose';
 import { createLogger } from '@bloodlink/common';
-import { createGateway } from './app';
+import { createGateway, createSocketProxy } from './app';
 import { createVerifier } from './auth';
 import { GatewayConfig, loadConfig } from './config';
 
@@ -59,7 +59,8 @@ describe('api-gateway', () => {
           publicPaths: [/^\/public\//]
         },
         { prefix: '/api/down', target: 'http://127.0.0.1:1', servicePath: '/x' }
-      ]
+      ],
+      socketTarget: upstreamUrl
     };
     const logger = createLogger('gateway-test');
     logger.level = 'silent';
@@ -68,10 +69,16 @@ describe('api-gateway', () => {
       allowedClients: config.allowedClients,
       keys: createLocalJWKSet({ keys: [jwk] })
     });
-    gateway = createGateway(config, verify, logger);
+    gateway = createGateway(config, verify, logger, createSocketProxy(upstreamUrl));
   });
 
   afterAll(() => new Promise<void>((r) => upstream.close(() => r())));
+
+  it('tunnels /socket.io to notification-service without a bearer token (the handshake carries it)', async () => {
+    const res = await request(gateway).get('/socket.io/?EIO=4&transport=polling');
+    expect(res.status).toBe(200);
+    expect(res.body.path).toBe('/socket.io/?EIO=4&transport=polling');
+  });
 
   it('exposes /health with the enabled routes', async () => {
     const res = await request(gateway).get('/health');
@@ -151,5 +158,9 @@ describe('loadConfig', () => {
     const cfg = loadConfig({ DONOR_SERVICE_URL: 'http://donor:3000', CORS_ORIGINS: 'a, b' });
     expect(cfg.routes.map((r) => r.prefix)).toEqual(['/api/donors']);
     expect(cfg.corsOrigins).toEqual(['a', 'b']);
+    expect(cfg.socketTarget).toBeNull();
+    expect(loadConfig({ NOTIFICATION_SERVICE_URL: 'http://notif:3000' }).socketTarget).toBe(
+      'http://notif:3000'
+    );
   });
 });

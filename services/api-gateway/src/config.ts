@@ -19,6 +19,8 @@ export interface GatewayConfig {
   corsOrigins: string[];
   rateLimitPerMinute: number;
   routes: RouteConfig[];
+  /** notification-service URL for the Socket.IO tunnel (/socket.io), if enabled. */
+  socketTarget: string | null;
 }
 
 /**
@@ -35,6 +37,7 @@ const ROUTE_TABLE: { prefix: string; env: string; servicePath: string; publicPat
     servicePath: '/requests',
     publicPaths: [/^\/public\//]
   },
+  { prefix: '/api/community', env: 'REQUEST_SERVICE_URL', servicePath: '/community' },
   { prefix: '/api/notifications', env: 'NOTIFICATION_SERVICE_URL', servicePath: '/notifications' },
   { prefix: '/api/rewards', env: 'REWARD_SERVICE_URL', servicePath: '/rewards' }
 ];
@@ -56,6 +59,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     allowedClients: (env.KEYCLOAK_ALLOWED_CLIENTS ?? 'bloodlink-web').split(',').map((s) => s.trim()),
     corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
     rateLimitPerMinute: intEnv('RATE_LIMIT_PER_MINUTE', 300),
-    routes
+    routes,
+    socketTarget: env.NOTIFICATION_SERVICE_URL || null
   };
 }
