@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { EventEnvelope, EventPayload, EventSchemas, EventType } from './catalog';
+import { EventEnvelope, EventInput, EventPayload, EventSchemas, EventType } from './catalog';
 
 export function createEvent<T extends EventType>(
   type: T,
-  payload: EventPayload<T>,
+  payload: EventInput<T>,
   opts: { source: string; correlationId?: string }
 ): EventEnvelope<T> {
   return {

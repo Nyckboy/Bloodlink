@@ -6,3 +6,4 @@ export * from './middleware';
 export * from './httpClient';
 export * from './metrics';
 export * from './app';
+export * from './jwt';
