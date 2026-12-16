@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { BloodType } from '@bloodlink/domain';
-import { createEvent, EventEnvelope, EventPayload, EventType } from '@bloodlink/events';
+import { createEvent, EventEnvelope, EventInput, EventPayload, EventType } from '@bloodlink/events';
 import { HttpError } from '@bloodlink/common';
 import type { CenterDirectory, MatchingClient } from './clients';
 import type { DonorResponse, RequestRepository, ResponseStatus, UrgentRequest, Urgency } from './model';
@@ -36,7 +36,7 @@ export class RequestService {
   ) {}
 
   /** Events are best effort: the database is the source of truth and the action must not fail. */
-  private async emit<T extends EventType>(type: T, payload: EventPayload<T>, ctx: Ctx): Promise<void> {
+  private async emit<T extends EventType>(type: T, payload: EventInput<T>, ctx: Ctx): Promise<void> {
     try {
       await this.publisher.publish(
         createEvent(type, payload, { source: SERVICE_NAME, correlationId: ctx.correlationId })
@@ -44,6 +44,19 @@ export class RequestService {
     } catch (err) {
       this.logger.error({ err, type }, 'Failed to publish event');
     }
+  }
+
+  /** Publishes request.closed with the donors who were still on their way. */
+  private async announceClosed(req: UrgentRequest, reason: 'FULFILLED' | 'EXPIRED' | 'CANCELLED', ctx: Ctx) {
+    const responses = await this.repo.listResponses(req.id);
+    const pendingDonorIds = responses
+      .filter((r) => r.status === 'ACCEPTED' || r.status === 'ARRIVED')
+      .map((r) => r.donorId);
+    await this.emit(
+      'request.closed',
+      { requestId: req.id, centerId: req.centerId, reason, pendingDonorIds },
+      ctx
+    );
   }
 
   private async verifiedCenter(agentId: string, ctx: Ctx) {
@@ -104,6 +117,8 @@ export class RequestService {
         {
           requestId: created.id,
           centerId: center.id,
+          centerName: center.name,
+          centerCity: center.city,
           requiredTypes: created.requiredTypes,
           urgency: created.urgency,
           deadline: created.deadline,
@@ -135,11 +150,7 @@ export class RequestService {
     const req = await this.ownRequest(agentId, requestId, ctx);
     if (!(await this.repo.closeRequest(req.id, 'CANCELLED')))
       throw HttpError.conflict('Request is already closed');
-    await this.emit(
-      'request.closed',
-      { requestId: req.id, centerId: req.centerId, reason: 'CANCELLED' },
-      ctx
-    );
+    await this.announceClosed(req, 'CANCELLED', ctx);
     return { ...req, status: 'CANCELLED' as const };
   }
 
@@ -184,11 +195,7 @@ export class RequestService {
       const counts = await this.repo.counts(req.id);
       if (counts.donated >= req.unitsNeeded && (await this.repo.closeRequest(req.id, 'FULFILLED'))) {
         requestStatus = 'FULFILLED';
-        await this.emit(
-          'request.closed',
-          { requestId: req.id, centerId: req.centerId, reason: 'FULFILLED' },
-          ctx
-        );
+        await this.announceClosed(req, 'FULFILLED', ctx);
       }
     }
     return { response: updated, requestStatus };
@@ -209,6 +216,7 @@ export class RequestService {
         centerId: req.centerId,
         donorId: resp.donorId,
         status,
+        bloodType: resp.bloodType,
         distanceKm: resp.distanceKm
       },
       ctx
@@ -267,7 +275,14 @@ export class RequestService {
     const resp = await this.repo.upsertResponse(requestId, target, status);
     await this.emit(
       'request.response',
-      { requestId, centerId: req.centerId, donorId, status, distanceKm: target.distanceKm },
+      {
+        requestId,
+        centerId: req.centerId,
+        donorId,
+        status,
+        bloodType: target.bloodType,
+        distanceKm: target.distanceKm
+      },
       ctx
     );
     return {
@@ -287,11 +302,7 @@ export class RequestService {
     for (const req of overdue) {
       if (await this.repo.closeRequest(req.id, 'EXPIRED')) {
         closed++;
-        await this.emit(
-          'request.closed',
-          { requestId: req.id, centerId: req.centerId, reason: 'EXPIRED' },
-          {}
-        );
+        await this.announceClosed(req, 'EXPIRED', {});
       }
     }
     if (closed > 0) this.logger.info({ closed }, 'Expired overdue requests');

@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { EventEnvelope } from '@bloodlink/events';
-import type { AgentCenter, CenterDirectory, MatchingClient, MatchQuery } from './clients';
+import type {
+  AgentCenter,
+  CenterDirectory,
+  DonorCard,
+  DonorDirectory,
+  MatchingClient,
+  MatchQuery
+} from './clients';
 import type {
   DonorResponse,
   NewRequest,
@@ -148,6 +155,16 @@ export class FakeCenterDirectory implements CenterDirectory {
   centers = new Map<string, AgentCenter>();
   async centerOf(agentId: string) {
     return this.centers.get(agentId) ?? null;
+  }
+  async verifiedCenter(centerId: string) {
+    return [...this.centers.values()].find((c) => c.id === centerId && c.status === 'VERIFIED') ?? null;
+  }
+}
+
+export class FakeDonorDirectory implements DonorDirectory {
+  cards = new Map<string, DonorCard>();
+  async card(donorId: string) {
+    return this.cards.get(donorId) ?? null;
   }
 }
 

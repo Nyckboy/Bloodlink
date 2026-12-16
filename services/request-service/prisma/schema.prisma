@@ -81,6 +81,88 @@ model StockSuggestion {
   @@map("stock_suggestions")
 }
 
+/// Community request: anyone signed in asks blood for a patient, collected at a verified centre.
+model CommunityRequest {
+  id            String              @id @default(uuid()) @db.Uuid
+  requesterId   String              @map("requester_id") // Keycloak id
+  requesterName String              @map("requester_name") // first name only
+  patientName   String              @map("patient_name")
+  relation      String // SELF | FAMILY | FRIEND | OTHER
+  bloodType     String              @map("blood_type")
+  unitsNeeded   Int                 @map("units_needed")
+  urgency       String // CRITICAL | HIGH | NORMAL
+  hospitalName  String              @map("hospital_name")
+  /// Shown only to donors who accepted (Law 09-08).
+  contactPhone  String              @map("contact_phone")
+  deadline      DateTime
+  notes         String?
+  status        String              @default("OPEN") // OPEN | FULFILLED | EXPIRED | CANCELLED | SUSPENDED | REMOVED
+  centerId      String              @map("center_id")
+  centerName    String              @map("center_name")
+  centerAddress String              @map("center_address")
+  centerCity    String              @map("center_city")
+  centerLat     Float               @map("center_lat")
+  centerLng     Float               @map("center_lng")
+  verifiedAt    DateTime?           @map("verified_at")
+  verifiedBy    String?             @map("verified_by")
+  reportCount   Int                 @default(0) @map("report_count")
+  notifiedCount Int                 @default(0) @map("notified_count")
+  closedAt      DateTime?           @map("closed_at")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+  targets       CommunityTarget[]
+  responses     CommunityResponse[]
+  reports       CommunityReport[]
+
+  @@index([status, deadline])
+  @@index([requesterId, status])
+  @@index([centerId, status])
+  @@map("community_requests")
+}
+
+/// Donors alerted by matching (others may still answer from the feed if compatible and eligible).
+model CommunityTarget {
+  requestId  String           @map("request_id") @db.Uuid
+  request    CommunityRequest @relation(fields: [requestId], references: [id])
+  donorId    String           @map("donor_id")
+  distanceKm Float            @map("distance_km")
+  notifiedAt DateTime         @default(now()) @map("notified_at")
+
+  @@id([requestId, donorId])
+  @@index([donorId])
+  @@map("community_targets")
+}
+
+model CommunityResponse {
+  id             String           @id @default(uuid()) @db.Uuid
+  requestId      String           @map("request_id") @db.Uuid
+  request        CommunityRequest @relation(fields: [requestId], references: [id])
+  donorId        String           @map("donor_id")
+  status         String // ACCEPTED | DECLINED | ARRIVED | DONATED | NOT_ELIGIBLE
+  donorFirstName String           @map("donor_first_name")
+  donorPhone     String?          @map("donor_phone")
+  donorBloodType String           @map("donor_blood_type")
+  distanceKm     Float?           @map("distance_km")
+  donationId     String?          @map("donation_id")
+  respondedAt    DateTime         @default(now()) @map("responded_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@unique([requestId, donorId])
+  @@index([donorId])
+  @@map("community_responses")
+}
+
+model CommunityReport {
+  requestId  String           @map("request_id") @db.Uuid
+  request    CommunityRequest @relation(fields: [requestId], references: [id])
+  reporterId String           @map("reporter_id")
+  reason     String // FAKE | MONEY | DUPLICATE | OTHER
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  @@id([requestId, reporterId])
+  @@map("community_reports")
+}
+
 model ProcessedEvent {
   eventId     String   @map("event_id")
   consumer    String

@@ -5,7 +5,11 @@ import { PrismaIdempotencyStore, PrismaRequestRepository } from './prismaReposit
 import { RequestService, SERVICE_NAME } from './service';
 import { requestRoutes } from './routes';
 import { registerConsumers } from './consumers';
-import { HttpCenterDirectory, HttpMatchingClient } from './clients';
+import { HttpCenterDirectory, HttpDonorDirectory, HttpMatchingClient } from './clients';
+import { Router } from 'express';
+import { CommunityService } from './communityService';
+import { communityRoutes } from './communityRoutes';
+import { PrismaCommunityRepository } from './communityPrisma';
 
 async function main() {
   const logger = createLogger(SERVICE_NAME);
@@ -22,12 +26,24 @@ async function main() {
   if (!matchingUrl) logger.warn('MATCHING_SERVICE_URL not set: requests are created but no donor is alerted');
 
   const repo = new PrismaRequestRepository(prisma);
-  const service = new RequestService(repo, new HttpCenterDirectory(inventory), matching, bus, logger);
+  const centers = new HttpCenterDirectory(inventory);
+  const service = new RequestService(repo, centers, matching, bus, logger);
+  const donors = new HttpDonorDirectory(
+    new ResilientClient('donor-service', { baseURL: requireEnv('DONOR_SERVICE_URL') })
+  );
+  const community = new CommunityService(
+    new PrismaCommunityRepository(prisma),
+    centers,
+    donors,
+    matching,
+    bus,
+    logger
+  );
 
   const app = createServiceApp({
     service: SERVICE_NAME,
     logger,
-    routes: requestRoutes(service),
+    routes: Router().use(requestRoutes(service)).use(communityRoutes(community)),
     readiness: { database: () => repo.ping(), rabbitmq: () => bus.isConnected }
   });
 
@@ -39,6 +55,7 @@ async function main() {
   const everyMs = intEnv('EXPIRY_CHECK_INTERVAL_MS', 60_000);
   const timer = setInterval(() => {
     service.expireOverdue().catch((err) => logger.error({ err }, 'Expiry job failed'));
+    community.expireOverdue().catch((err) => logger.error({ err }, 'Community expiry job failed'));
   }, everyMs);
   timer.unref();
 
