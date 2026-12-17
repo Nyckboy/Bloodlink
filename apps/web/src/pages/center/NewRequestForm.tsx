@@ -76,7 +76,7 @@ export function NewRequestForm({
               type="button"
               onClick={() => toggle(b)}
               aria-pressed={types.includes(b)}
-              className={`h-9 min-w-12 rounded-lg border px-2 font-bold ${types.includes(b) ? 'border-red-700 bg-red-700 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'}`}
+              className={`h-9 min-w-12 rounded-lg border px-2 font-bold ${types.includes(b) ? 'border-primary bg-primary text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}
             >
               {b}
             </button>

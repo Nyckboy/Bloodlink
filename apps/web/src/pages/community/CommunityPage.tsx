@@ -34,7 +34,7 @@ export function CommunityPage() {
       <div className="mb-4">
         <Notice tone="amber">{t('community.legal')}</Notice>
       </div>
-      <div className="mb-6 flex gap-1 rounded-xl bg-stone-100 p-1" role="tablist">
+      <div className="mb-6 flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
         {(['feed', 'mine', 'new'] as Tab[]).map((k) => (
           <button
             key={k}
@@ -45,7 +45,7 @@ export function CommunityPage() {
               setTab(k);
               setMessage(null);
             }}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${tab === k ? 'bg-white shadow-sm' : 'text-stone-600 hover:text-stone-900'}`}
+            className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${tab === k ? 'bg-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {t(`community.tabs.${k}`)}
           </button>
@@ -124,18 +124,18 @@ function Feed() {
                 {r.alerted && <Badge tone="blue">{t('community.alerted')}</Badge>}
                 {r.compatible === false && <Badge>{t('community.incompatible')}</Badge>}
                 {r.distanceKm != null && (
-                  <span className="text-sm text-stone-500">{formatKm(r.distanceKm)}</span>
+                  <span className="text-sm text-slate-500">{formatKm(r.distanceKm)}</span>
                 )}
               </div>
-              <p className="text-sm text-stone-700">
+              <p className="text-sm text-slate-700">
                 <strong>{t('community.patient')} :</strong> {r.patientName} ·{' '}
                 <strong>{t('community.hospital')} :</strong> {r.hospitalName}
               </p>
-              <p className="text-sm text-stone-700">
+              <p className="text-sm text-slate-700">
                 <strong>{t('community.collectAt')} :</strong> {r.center.name}, {r.center.address} (
                 {r.center.city})
               </p>
-              <p className="text-sm text-stone-500">
+              <p className="text-sm text-slate-500">
                 {t('donor.needed', { count: r.unitsNeeded, date: formatDate(r.deadline) })} ·{' '}
                 {t('community.progress', {
                   donated: r.counts.donated,
@@ -144,7 +144,7 @@ function Feed() {
                 })}{' '}
                 · {t('community.by', { name: r.requesterName })}
               </p>
-              {r.notes && <p className="text-sm italic text-stone-600">« {r.notes} »</p>}
+              {r.notes && <p className="text-sm italic text-slate-600">« {r.notes} »</p>}
 
               {coming ? (
                 <Notice
@@ -188,7 +188,7 @@ function Feed() {
                     {t('community.decline')}
                   </Button>
                   {r.compatible === null && (
-                    <span className="text-sm text-stone-500">{t('community.noProfile')}</span>
+                    <span className="text-sm text-slate-500">{t('community.noProfile')}</span>
                   )}
                   <span className="flex-1" />
                   {reporting === r.id ? (
@@ -279,11 +279,11 @@ function Mine() {
             ) : undefined
           }
         >
-          <p className="mb-1 text-sm text-stone-600">
+          <p className="mb-1 text-sm text-slate-600">
             {r.hospitalName} · {t('community.collectAt')} {r.centerName} ·{' '}
             {t('donor.needed', { count: r.unitsNeeded, date: formatDate(r.deadline) })}
           </p>
-          <p className="mb-3 text-sm text-stone-500">
+          <p className="mb-3 text-sm text-slate-500">
             {t('center.notified', { count: r.notifiedCount })} ·{' '}
             {t('community.progress', {
               donated: r.counts.donated,
@@ -293,9 +293,9 @@ function Mine() {
           </p>
           <h3 className="mb-2 text-sm font-semibold">{t('community.donors')}</h3>
           {r.responses.length === 0 ? (
-            <p className="text-sm text-stone-500">{t('community.noDonors')}</p>
+            <p className="text-sm text-slate-500">{t('community.noDonors')}</p>
           ) : (
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-slate-100">
               {r.responses.map((x) => (
                 <li key={x.id} className="flex flex-wrap items-center gap-3 py-2">
                   <BloodType type={x.donorBloodType} />
@@ -310,7 +310,7 @@ function Mine() {
                     </a>
                   )}
                   <StatusBadge status={x.status} />
-                  <span className="text-xs text-stone-400">{formatDateTime(x.respondedAt)}</span>
+                  <span className="text-xs text-slate-400">{formatDateTime(x.respondedAt)}</span>
                   <span className="flex-1" />
                   {x.status === 'ACCEPTED' && r.status === 'OPEN' && (
                     <Button

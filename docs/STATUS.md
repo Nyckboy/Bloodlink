@@ -1,6 +1,6 @@
 # Project status
 
-**Last updated: 16/12/2026** · Sprint S2 (14/12 → 25/12) · Full plan: [PLAN.md](PLAN.md) · Rules: [CONTRIBUTING.md](../CONTRIBUTING.md)
+**Last updated: 17/12/2026** · Sprint S2 (14/12 → 25/12) · Full plan: [PLAN.md](PLAN.md) · Rules: [CONTRIBUTING.md](../CONTRIBUTING.md)
 
 Update this file in your pull request when you finish something, or when you start something so nobody else takes it.
 
@@ -26,11 +26,20 @@ Teammate Adano's v2 features (community requests, Moroccan rules, shortage forec
 | matching-service | PostGIS read model: compatible + eligible + within the donor's radius (G-01, G-02) |
 | notification-service | MongoDB inbox, live updates (N-02), web push with VAPID (free, no Firebase), email via SMTP (N-01), FR/AR texts |
 | Web app | Donor, centre agent and admin screens; notifications bell; community page; centres map; French and Arabic (right to left) |
+| Web design | Design of the first web version ported to React: red theme, Plus Jakarta Sans / Instrument Sans, Material Symbols icons, sidebar per role, full landing page (FR/AR) |
 | Dev data | `npm run seed:dev`: verified centre CRTS Casablanca-Settat with stock and 28 days of history, its agent, a donor 2 km away |
 
 ## To do
 
 Take an item by writing your name next to it in your pull request (or tell the team).
+
+### Placeholder screens (in the menu, marked "Bientôt", no service yet)
+
+Each one shows what it will do (`apps/web/src/pages/ComingSoon.tsx`). Replace the placeholder route in `App.tsx` when the screen is built.
+
+- [ ] Donor: appointments (`/donor/appointments`), pre-donation check (`/donor/precheck`), impact and badges (`/donor/impact`)
+- [ ] Centre: donor check-in by code or QR (`/center/checkin`), appointments (`/center/appointments`)
+- [ ] Admin: audit log (`/admin/audit`)
 
 ### Known gaps in what exists (small, good first tasks)
 

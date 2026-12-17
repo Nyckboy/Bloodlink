@@ -84,7 +84,7 @@ function EligibilityCard({ donor }: { donor: Donor }) {
     ? 'border-emerald-200 bg-emerald-50'
     : waiting
       ? 'border-amber-200 bg-amber-50'
-      : 'border-stone-200 bg-white';
+      : 'border-slate-200 bg-white';
   return (
     <section className={`flex items-center gap-5 rounded-xl border p-5 ${tone}`}>
       {donor.bloodType ? <BloodType type={donor.bloodType} size="lg" /> : <span className="text-3xl">?</span>}
@@ -96,14 +96,14 @@ function EligibilityCard({ donor }: { donor: Donor }) {
               ? t('donor.waitTitle', { count: e.daysRemaining })
               : t('donor.notEligibleTitle')}
         </h2>
-        {e.eligible && <p className="text-sm text-stone-700">{t('donor.eligibleText')}</p>}
+        {e.eligible && <p className="text-sm text-slate-700">{t('donor.eligibleText')}</p>}
         {waiting && (
-          <p className="text-sm text-stone-700">
+          <p className="text-sm text-slate-700">
             {t('donor.waitText', { date: formatDate(e.nextEligibleDate) })}
           </p>
         )}
         {!e.eligible && !waiting && (
-          <ul className="mt-1 list-inside list-disc text-sm text-stone-700">
+          <ul className="mt-1 list-inside list-disc text-sm text-slate-700">
             {e.reasons.map((r) => (
               <li key={r}>{t(`donor.reasons.${r}`, { max: e.maxDonationsPerYear })}</li>
             ))}
@@ -134,19 +134,19 @@ function AvailabilityCard({ donor, onChange }: { donor: Donor; onChange: (d: Don
     }
   };
   return (
-    <Card title={t('donor.availability')} className="h-fit">
+    <Card title={t('donor.availability')} icon="tune" className="h-fit">
       <label className="flex cursor-pointer items-center justify-between gap-3">
         <span className="text-sm">{donor.available ? t('donor.available') : t('donor.paused')}</span>
         <input
           type="checkbox"
           role="switch"
-          className="h-5 w-9 cursor-pointer appearance-none rounded-full bg-stone-300 transition-colors before:block before:h-4 before:w-4 before:translate-x-0.5 before:rounded-full before:bg-white before:transition-transform checked:bg-red-700 checked:before:translate-x-4.5 rtl:before:-translate-x-0.5 rtl:checked:before:-translate-x-4.5"
+          className="h-5 w-9 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors before:block before:h-4 before:w-4 before:translate-x-0.5 before:rounded-full before:bg-white before:transition-transform checked:bg-primary checked:before:translate-x-4.5 rtl:before:-translate-x-0.5 rtl:checked:before:-translate-x-4.5"
           checked={donor.available}
           disabled={busy}
           onChange={(e) => update({ available: e.target.checked })}
         />
       </label>
-      <p className="mt-5 mb-2 text-sm font-medium text-stone-700">{t('donor.radius')}</p>
+      <p className="mt-5 mb-2 text-sm font-medium text-slate-700">{t('donor.radius')}</p>
       <div className="grid grid-cols-3 gap-2">
         {RADII.map((r) => (
           <Button
@@ -155,7 +155,7 @@ function AvailabilityCard({ donor, onChange }: { donor: Donor; onChange: (d: Don
             disabled={busy}
             onClick={() => update({ alertRadiusKm: r })}
           >
-            {r} km
+            <span dir="ltr">{r} km</span>
           </Button>
         ))}
       </div>
@@ -194,7 +194,7 @@ function AlertsCard() {
   };
 
   return (
-    <Card title={t('donor.alerts')}>
+    <Card title={t('donor.alerts')} icon="notifications_active">
       {error && (
         <div className="mb-3">
           <Notice tone="red">{error}</Notice>
@@ -207,7 +207,7 @@ function AlertsCard() {
       ) : alerts.data!.length === 0 ? (
         <Empty>{t('donor.noAlerts')}</Empty>
       ) : (
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-slate-100">
           {alerts.data!.map((a) => {
             const center =
               accepted[a.request.id] ??
@@ -227,9 +227,9 @@ function AlertsCard() {
                   ))}
                   <StatusBadge status={a.request.urgency} />
                   <span className="font-medium">{a.request.centerName}</span>
-                  <span className="text-sm text-stone-500">· {formatKm(a.distanceKm)}</span>
+                  <span className="text-sm text-slate-500">· {formatKm(a.distanceKm)}</span>
                 </div>
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-slate-600">
                   {t('donor.needed', { count: a.request.unitsNeeded, date: formatDate(a.request.deadline) })}
                   {a.request.notes && ` — ${a.request.notes}`}
                 </p>
@@ -274,7 +274,7 @@ function HistoryCard() {
   const { t } = useTranslation();
   const history = useAsync(() => api<Donation[]>('/donors/me/donations'));
   return (
-    <Card title={t('donor.history')}>
+    <Card title={t('donor.history')} icon="history">
       {history.error ? (
         <ErrorBox error={history.error} onRetry={history.reload} />
       ) : !history.data ? (
@@ -282,11 +282,11 @@ function HistoryCard() {
       ) : history.data.length === 0 ? (
         <Empty>{t('donor.noHistory')}</Empty>
       ) : (
-        <ul className="divide-y divide-stone-100 text-sm">
+        <ul className="divide-y divide-slate-100 text-sm">
           {history.data.map((d) => (
             <li key={d.id} className="flex items-center justify-between py-2.5">
               <span>{formatDate(d.date)}</span>
-              <span className="flex items-center gap-3 text-stone-600">
+              <span className="flex items-center gap-3 text-slate-600">
                 {d.volumeMl} ml <BloodType type={d.bloodType} />
               </span>
             </li>

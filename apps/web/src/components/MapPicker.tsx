@@ -32,7 +32,7 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
     );
   return (
     <div className="flex flex-col gap-2">
-      <div className="h-64 overflow-hidden rounded-lg border border-stone-300" dir="ltr">
+      <div className="h-64 overflow-hidden rounded-lg border border-slate-300" dir="ltr">
         <MapContainer
           center={value ?? MOROCCO_CENTER}
           zoom={value ? 13 : 6}
@@ -50,7 +50,7 @@ export function MapPicker({ value, onChange }: { value: Point | null; onChange: 
           )}
         </MapContainer>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
         <span>{value ? `${value.lat}, ${value.lng}` : t('profile.mapHint')}</span>
         <Button type="button" variant="secondary" size="sm" onClick={locate}>
           {t('profile.locate')}

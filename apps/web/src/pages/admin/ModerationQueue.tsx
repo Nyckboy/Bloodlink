@@ -23,7 +23,7 @@ export function ModerationQueue() {
   };
 
   return (
-    <Card title={t('moderation.title')}>
+    <Card title={t('moderation.title')} icon="gavel">
       {error && (
         <div className="mb-3">
           <Notice tone="red">{error}</Notice>
@@ -36,13 +36,13 @@ export function ModerationQueue() {
       ) : queue.data.length === 0 ? (
         <Empty>{t('moderation.empty')}</Empty>
       ) : (
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-slate-100">
           {queue.data.map((r) => (
             <li key={r.id} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-center gap-2">
                 <BloodType type={r.bloodType} />
                 <span className="font-medium">{r.patientName}</span>
-                <span className="text-sm text-stone-500">
+                <span className="text-sm text-slate-500">
                   · {r.hospitalName} · {r.centerName} · {formatDate(r.createdAt)}
                 </span>
                 <Badge tone="amber">{t('moderation.reports', { count: r.reports.length })}</Badge>
@@ -52,7 +52,7 @@ export function ModerationQueue() {
                   </Badge>
                 ))}
               </div>
-              {r.notes && <p className="text-sm italic text-stone-600">« {r.notes} »</p>}
+              {r.notes && <p className="text-sm italic text-slate-600">« {r.notes} »</p>}
               <div className="flex gap-2">
                 <Button size="sm" variant="secondary" onClick={() => moderate(r.id, 'RESTORE')}>
                   {t('moderation.restore')}

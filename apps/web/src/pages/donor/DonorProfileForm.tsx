@@ -134,13 +134,13 @@ export function DonorProfileForm({
         <MapPicker value={location} onChange={setLocation} />
       </Field>
       {mode === 'create' && (
-        <label className="flex items-start gap-3 rounded-lg bg-stone-50 p-3 text-sm">
+        <label className="flex items-start gap-3 rounded-lg bg-slate-50 p-3 text-sm">
           <input
             type="checkbox"
             required
             checked={consent}
             onChange={(e) => setConsent(e.target.checked)}
-            className="mt-1 h-4 w-4 accent-red-700"
+            className="mt-1 h-4 w-4 accent-primary"
           />
           <span>{t('profile.consent')}</span>
         </label>

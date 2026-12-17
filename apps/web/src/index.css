@@ -1,12 +1,75 @@
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
 
+/* BloodLink design tokens (same palette as the first web version) */
 @theme {
-  --font-sans: 'Inter', 'Segoe UI', 'Noto Sans Arabic', system-ui, sans-serif;
+  --font-sans: 'Instrument Sans', 'Noto Sans Arabic', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Red Hat Mono', ui-monospace, monospace;
+
+  --color-primary: #dc2626;
+  --color-primary-dark: #b91c1c;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #fee2e2;
+  --color-on-primary-container: #7f1d1d;
+  --color-secondary: #0f172a;
+  --color-on-secondary: #ffffff;
+  --color-success: #10b981;
+  --color-success-container: #ecfdf5;
+  --color-on-success-container: #065f46;
+  --color-warning: #f59e0b;
+  --color-warning-container: #fffbeb;
+  --color-on-warning-container: #92400e;
+  --color-surface: #ffffff;
+  --color-surface-container-low: #f8fafc;
+  --color-surface-container: #f1f5f9;
+  --color-surface-container-high: #e2e8f0;
+  --color-on-surface: #0f172a;
+  --color-on-surface-variant: #475569;
+  --color-outline: #64748b;
+  --color-outline-variant: #e2e8f0;
 }
 
 html[dir='rtl'] body {
-  font-family: 'Noto Sans Arabic', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Noto Sans Arabic', 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Arabic letters must stay joined: no monospace font or letter spacing in RTL */
+html[dir='rtl'] .font-mono {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+
+/* Material Symbols: fixed box so text never jumps while the icon font loads */
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+}
+.material-symbols-outlined.filled {
+  font-variation-settings:
+    'FILL' 1,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+}
+/* Arrows point the other way in Arabic */
+html[dir='rtl'] .material-symbols-outlined.flip-rtl {
+  transform: scaleX(-1);
 }
 
 .leaflet-container {

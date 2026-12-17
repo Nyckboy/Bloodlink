@@ -63,7 +63,7 @@ export function NewCommunityForm({
   if (centers.loading && !centers.data) return <Spinner />;
 
   return (
-    <Card title={t('community.tabs.new')}>
+    <Card title={t('community.tabs.new')} icon="add_circle">
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Field label={t('community.form.patientName')}>
           <Input

@@ -10,7 +10,16 @@ const fr = {
     community: 'Pour un patient',
     centersMap: 'Centres de don',
     logout: 'Déconnexion',
-    language: 'العربية'
+    language: 'العربية',
+    appointments: 'Rendez-vous',
+    precheck: 'Pré-questionnaire',
+    impact: 'Impact et badges',
+    checkin: 'Accueil donneurs',
+    centerAppointments: 'Rendez-vous',
+    audit: 'Journal d’audit',
+    everyone: 'Pour tous',
+    portal: 'Espace connecté',
+    menu: 'Menu'
   },
   common: {
     loading: 'Chargement…',
@@ -27,7 +36,8 @@ const fr = {
     none: 'Aucun élément pour le moment.',
     error: 'Une erreur est survenue',
     required: 'Champ obligatoire',
-    optional: 'facultatif'
+    optional: 'facultatif',
+    close: 'Fermer'
   },
   landing: {
     title: 'Quand un hôpital manque de sang, les bons donneurs sont prévenus en quelques minutes.',
@@ -316,6 +326,176 @@ const fr = {
     restore: 'Rétablir',
     remove: 'Supprimer',
     removeConfirm: 'Supprimer définitivement cette demande ? Les donneurs en route seront prévenus.'
+  },
+  roles: {
+    DONOR: 'Donneur',
+    CENTER_AGENT: 'Agent de centre',
+    ADMIN: 'Administrateur'
+  },
+  footer: {
+    tagline: 'Réseau de don de sang et de stocks en temps réel pour le Maroc',
+    privacy: 'Confidentialité et protection des données (loi 09-08, CNDP)',
+    legal:
+      'BloodLink ne remplace pas l’avis médical : l’aptitude au don est décidée par le médecin du centre. Don volontaire et gratuit (loi 03-94). Données protégées (loi 09-08).'
+  },
+  home: {
+    strip: 'Les réserves nationales de sang couvrent',
+    stripDays: '3 à 4 jours',
+    stripWho: '(objectif OMS : 7 jours) ·',
+    stripDaily: '1 000 donneurs nécessaires chaque jour',
+    navWhy: 'Pourquoi BloodLink',
+    navPortals: 'Donneurs et centres',
+    navPrivacy: 'Confidentialité (CNDP)',
+    kicker: 'Maroc · Coordination transfusionnelle en temps réel',
+    heroTitle: 'Un message WhatsApp transféré ne devrait pas décider qui reçoit du sang à temps.',
+    heroText:
+      'Quand un hôpital marocain manque de sang, les familles envoient des appels urgents à des milliers de contacts incompatibles. BloodLink relie le stock des centres de transfusion aux donneurs vérifiés et compatibles ABO/Rh, à 5, 10 ou 20 km, discrètement et en quelques minutes.',
+    ctaDonor: 'Devenir donneur — 60 secondes',
+    ctaCenter: 'Centre partenaire',
+    trust1: '100 % gratuit et volontaire',
+    trust2: 'Loi 09-08 (CNDP)',
+    trust3: 'Seule la distance est partagée, jamais la position',
+    beforeLabel: 'Sans BloodLink · diffusion sans filtre',
+    beforeBags: '0 poche confirmée',
+    beforeMsg: '« URGENT !! Besoin de sang O− au CHU Ibn Sina, partagez dans tous les groupes !! »',
+    beforeReach: '4 200 personnes touchées',
+    beforeIncompat: 'La plupart avec un groupe incompatible',
+    beforeNoVisibility: 'Le centre ne sait pas qui arrive',
+    afterLabel: 'Avec BloodLink · alerte ciblée',
+    exampleTag: 'Exemple',
+    stockLabel: 'Stock détecté',
+    matches: 'Donneurs compatibles',
+    radius: 'Rayon d’alerte',
+    confirmed: 'En route',
+    zeroSpam: 'Aucun message aux donneurs incompatibles',
+    tryDemo: 'Essayer la démo',
+    critical: 'Seuil critique',
+    low: 'Stock bas',
+    healthy: 'Réserve correcte',
+    alertReady: 'Alerte prête',
+    targeted: 'Alerte ciblée',
+    reserveOk: 'Réserve suffisante',
+    donorsCount: '{{count}} donneurs',
+    withinKm: '{{km}} km',
+    noDeficit: 'Aucun manque',
+    bags: '{{units}} / {{threshold}} poches',
+    problemKicker: 'La réalité du terrain',
+    problemTitle: 'Le sang se périme en quelques jours. Chaque retard compte.',
+    problemText:
+      'Seuls 0,92 % des Marocains donnent régulièrement leur sang (339 579 dons en 2022) : les centres travaillent avec des marges de sécurité très faibles.',
+    s1v: '400 poches / jour',
+    s1: 'Besoin quotidien à Casablanca',
+    s2v: '5 jours',
+    s2: 'Conservation maximale des plaquettes (42 jours pour les globules rouges)',
+    s3v: '3 à 4 jours',
+    s3: 'Couverture actuelle des stocks, contre 7 jours recommandés par l’OMS',
+    tableTitle: 'BloodLink face aux canaux existants',
+    cols: ['Fonction', 'WhatsApp / réseaux sociaux', 'Applications classiques', 'BloodLink'],
+    rows: [
+      ['Filtre de compatibilité ABO/Rh', 'Aucun', 'Non ciblé', 'Compatibilité ABO/Rh exacte'],
+      [
+        'Ciblage par distance',
+        'Aucun',
+        'Centre le plus proche seulement',
+        'Rayon choisi par le donneur (5/10/20 km)'
+      ],
+      ['Lien direct avec le stock du centre', 'Aucun', 'Déconnecté', 'Déclenché sous le seuil'],
+      ['Suivi des réponses en temps réel', 'Inconnu', 'Manuel', 'Réponses et dons suivis en direct'],
+      [
+        'Délai de récupération automatique',
+        'Aucun',
+        'Questionnaire unique',
+        '60 jours (hommes), 90 jours (femmes)'
+      ]
+    ],
+    portalsKicker: 'Pensé pour les deux côtés',
+    portalsTitle:
+      'Pour les donneurs qui ne veulent pas de bruit, et les centres qui ont besoin de certitude.',
+    donorTag: 'Pour les donneurs volontaires',
+    donorBadge: 'Suivi de récupération',
+    donorTitle: 'Recevez une alerte seulement quand votre groupe est demandé près de chez vous.',
+    donorPoints: [
+      'Choisissez la distance : 5, 10 ou 20 km.',
+      'Éligibilité vérifiée automatiquement (18–65 ans, 50 kg minimum, délai entre deux dons).',
+      'Acceptez en un geste, obtenez l’itinéraire et gardez l’historique de vos dons.'
+    ],
+    donorCreate: 'Créer un compte donneur',
+    signIn: 'Se connecter',
+    centerTag: 'Pour les CRTS et les hôpitaux',
+    centerBadge: 'Stock des 8 groupes en direct',
+    centerTitle: 'Transformez un stock bas en donneurs confirmés, en un clic.',
+    centerPoints: [
+      'Suivez les 8 groupes ABO/Rh face à vos seuils.',
+      'Une demande préremplie est proposée dès que le stock passe sous le seuil.',
+      'La confirmation du don met à jour le stock et clôt la demande couverte.'
+    ],
+    centerSpace: 'Espace centre',
+    centerNote: 'Le rôle d’agent de centre est attribué par un administrateur.',
+    p1k: 'Loi 09-08 · CNDP',
+    p1t: 'La position exacte n’est jamais partagée',
+    p1d: 'Les centres voient seulement une distance approximative (par exemple « 3,2 km »), jamais votre adresse ni vos coordonnées.',
+    p2k: 'Validation par un administrateur',
+    p2t: 'Centres médicaux vérifiés uniquement',
+    p2d: 'Chaque hôpital ou CRTS est vérifié par un administrateur avant de pouvoir alerter un seul donneur.',
+    p3k: 'Sécurité médicale',
+    p3t: 'Règles de santé appliquées automatiquement',
+    p3d: 'Âge (18–65 ans), poids (50 kg minimum) et délai entre deux dons (60 jours pour les hommes, 90 pour les femmes) sont vérifiés après chaque don confirmé.',
+    closingTitle: 'Votre groupe sanguin est peut-être la poche qui manque aujourd’hui à un hôpital.',
+    closingText:
+      'Créez votre profil de donneur en une minute, ou connectez-vous avec un compte de démonstration.'
+  },
+  soon: {
+    short: 'Bientôt',
+    badge: 'En cours de développement',
+    intro: 'Cet écran est prévu dans BloodLink. Il sera branché dès que le service correspondant sera prêt.',
+    planned: 'Ce qui est prévu',
+    back: 'Retour à l’accueil',
+    appointments: {
+      title: 'Mes rendez-vous',
+      text: 'Réserver un créneau de don dans un centre vérifié, au lieu de venir sans prévenir.',
+      points: [
+        'Choisir un centre et un créneau libre',
+        'Recevoir un rappel la veille',
+        'Annuler ou déplacer en un clic'
+      ]
+    },
+    precheck: {
+      title: 'Pré-questionnaire',
+      text: 'Vérifier avant de se déplacer les contre-indications temporaires (voyage, tatouage, traitement…).',
+      points: [
+        'Questions courtes avant chaque don',
+        'Résultat indicatif : le médecin du centre décide',
+        'Délais d’attente expliqués'
+      ]
+    },
+    impact: {
+      title: 'Mon impact et mes badges',
+      text: 'Voir ce que vos dons ont apporté et partager votre engagement.',
+      points: [
+        'Nombre de dons et de patients aidés',
+        'Badges de fidélité',
+        'Carte à partager sur les réseaux sociaux'
+      ]
+    },
+    checkin: {
+      title: 'Accueil des donneurs',
+      text: 'Enregistrer l’arrivée d’un donneur au centre avec son code ou son QR code.',
+      points: ['Recherche par code donneur', 'Scan du QR code', 'Lien direct vers la confirmation du don']
+    },
+    centerAppointments: {
+      title: 'Rendez-vous du centre',
+      text: 'Voir et gérer les créneaux réservés par les donneurs.',
+      points: ['Planning des créneaux de la semaine', 'Capacité par créneau', 'Marquer présent ou absent']
+    },
+    audit: {
+      title: 'Journal d’audit',
+      text: 'Tracer les actions sensibles : validations, modérations, changements de stock.',
+      points: [
+        'Liste filtrable par date et par utilisateur',
+        'Export CSV',
+        'Conservation pour la traçabilité'
+      ]
+    }
   },
   errors: {
     notFound: 'Page introuvable',

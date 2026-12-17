@@ -87,15 +87,15 @@ export function RequestDetail() {
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={r.status} />
           <StatusBadge status={r.urgency} />
-          <span className="text-sm text-stone-600">
+          <span className="text-sm text-slate-600">
             {t('center.progress', { donated: r.counts.donated, needed: r.unitsNeeded })} ·{' '}
             {t('center.notified', { count: r.notifiedCount })}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map(([k, label]) => (
-            <div key={k} className="rounded-xl border border-stone-200 bg-white p-4">
-              <p className="text-sm text-stone-500">{label}</p>
+            <div key={k} className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-sm text-slate-500">{label}</p>
               <p className="text-2xl font-bold tabular-nums">{r.counts[k]}</p>
             </div>
           ))}
@@ -103,28 +103,29 @@ export function RequestDetail() {
         {error && <Notice tone="red">{error}</Notice>}
         <Card
           title={t('request.responses')}
-          actions={<span className="text-xs text-stone-500">{t('request.privacy')}</span>}
+          icon="groups"
+          actions={<span className="text-xs text-slate-500">{t('request.privacy')}</span>}
         >
           {r.responses.length === 0 ? (
             <Empty>{t('request.noResponses')}</Empty>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-start text-stone-500">
-                  <tr className="border-b border-stone-200">
+                <thead className="text-start text-slate-500">
+                  <tr className="border-b border-slate-200">
                     <th className="py-2 text-start font-medium">{t('request.donor')}</th>
                     <th className="py-2 text-start font-medium">{t('request.distance')}</th>
                     <th className="py-2 text-start font-medium">{t('request.status')}</th>
                     <th className="py-2 text-end font-medium">{t('request.actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-slate-100">
                   {r.responses.map((resp) => (
                     <tr key={resp.id}>
                       <td className="py-3">
                         <span className="flex items-center gap-2">
                           <BloodType type={resp.bloodType} />
-                          <span className="font-mono text-xs text-stone-500" dir="ltr">
+                          <span className="font-mono text-xs text-slate-500" dir="ltr">
                             #{resp.donorId.slice(0, 8)}
                           </span>
                         </span>

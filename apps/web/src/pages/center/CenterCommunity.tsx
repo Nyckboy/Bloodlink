@@ -37,7 +37,7 @@ export function CenterCommunity() {
   };
 
   return (
-    <Card title={t('community.centerTitle')}>
+    <Card title={t('community.centerTitle')} icon="volunteer_activism">
       {error && (
         <div className="mb-3">
           <Notice tone="red">{error}</Notice>
@@ -50,7 +50,7 @@ export function CenterCommunity() {
       ) : list.data.length === 0 ? (
         <Empty>{t('community.centerEmpty')}</Empty>
       ) : (
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-slate-100">
           {list.data.map((r) => (
             <li key={r.id} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -58,7 +58,7 @@ export function CenterCommunity() {
                 <StatusBadge status={r.status} />
                 {r.status === 'OPEN' && <StatusBadge status={r.urgency} />}
                 <span className="font-medium">{r.patientName}</span>
-                <span className="text-sm text-stone-500">· {r.hospitalName}</span>
+                <span className="text-sm text-slate-500">· {r.hospitalName}</span>
                 {r.verifiedAt ? (
                   <Badge tone="green">✓ {t('community.verified')}</Badge>
                 ) : (
@@ -74,7 +74,7 @@ export function CenterCommunity() {
                   )
                 )}
               </div>
-              <p className="text-sm text-stone-600">
+              <p className="text-sm text-slate-600">
                 {t('donor.needed', { count: r.unitsNeeded, date: formatDate(r.deadline) })} ·{' '}
                 {t('center.progress', { donated: r.counts.donated, needed: r.unitsNeeded })} ·{' '}
                 <bdi dir="ltr">{r.contactPhone}</bdi>

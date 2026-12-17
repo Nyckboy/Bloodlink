@@ -7,14 +7,38 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/** Material Symbols icon (font loaded in index.html). `flip` mirrors arrows in Arabic. */
+export function Icon({
+  name,
+  className,
+  filled,
+  flip
+}: {
+  name: string;
+  className?: string;
+  filled?: boolean;
+  flip?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx('material-symbols-outlined', filled && 'filled', flip && 'flip-rtl', className)}
+    >
+      {name}
+    </span>
+  );
+}
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark';
 const variants: Record<Variant, string> = {
-  primary: 'bg-red-700 text-white hover:bg-red-800 disabled:bg-red-300',
-  secondary: 'bg-white text-stone-800 border border-stone-300 hover:bg-stone-100 disabled:text-stone-400',
-  ghost: 'text-stone-700 hover:bg-stone-100 disabled:text-stone-400',
-  danger: 'bg-white text-red-700 border border-red-300 hover:bg-red-50 disabled:text-red-300'
+  primary: 'bg-primary text-on-primary hover:bg-primary-dark disabled:bg-red-300',
+  secondary:
+    'bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low disabled:text-slate-400',
+  ghost: 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface disabled:text-slate-400',
+  danger: 'bg-surface text-primary border border-red-300 hover:bg-red-50 disabled:text-red-300',
+  dark: 'bg-secondary text-on-secondary hover:opacity-90 disabled:opacity-50'
 };
 
 export function Button({
@@ -22,12 +46,12 @@ export function Button({
   size = 'md',
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' }) {
   return (
     <button
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700',
-        size === 'sm' ? 'px-2.5 py-1.5 text-sm' : 'px-4 py-2',
+        'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+        size === 'sm' ? 'px-2.5 py-1.5 text-xs' : size === 'lg' ? 'px-6 py-3 text-sm' : 'px-4 py-2 text-sm',
         variants[variant],
         className
       )}
@@ -38,25 +62,62 @@ export function Button({
 
 export function Card({
   title,
+  icon,
   actions,
   children,
   className
 }: {
   title?: ReactNode;
+  icon?: string;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section className={cx('rounded-xl border border-stone-200 bg-white p-5 shadow-sm', className)}>
+    <section className={cx('rounded-xl border border-outline-variant bg-surface p-5', className)}>
       {(title || actions) && (
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          {title && <h2 className="text-lg font-semibold">{title}</h2>}
+          {title && (
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-on-surface">
+              {icon && <Icon name={icon} className="text-[20px] text-primary" />}
+              {title}
+            </h2>
+          )}
           {actions}
         </header>
       )}
       {children}
     </section>
+  );
+}
+
+/** Small key figure, as on the first version's dashboards. */
+export function StatCard({
+  label,
+  value,
+  icon,
+  tone = 'gray',
+  hint
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  icon?: string;
+  tone?: Tone;
+  hint?: ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-outline-variant bg-surface p-4">
+      <div className="flex items-center justify-between gap-2 text-xs font-medium text-outline">
+        <span>{label}</span>
+        {icon && (
+          <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg', iconTones[tone])}>
+            <Icon name={icon} className="text-[18px]" />
+          </span>
+        )}
+      </div>
+      <div className="mt-1 font-display text-2xl font-extrabold tabular-nums text-on-surface">{value}</div>
+      {hint && <div className="mt-0.5 text-xs text-outline">{hint}</div>}
+    </div>
   );
 }
 
@@ -73,15 +134,15 @@ export function Field({
 }) {
   return (
     <label className={cx('flex flex-col gap-1.5 text-sm', className)}>
-      <span className="font-medium text-stone-700">{label}</span>
+      <span className="font-semibold text-on-surface">{label}</span>
       {children}
-      {hint && <span className="text-xs text-stone-500">{hint}</span>}
+      {hint && <span className="text-xs text-outline">{hint}</span>}
     </label>
   );
 }
 
 const inputClass =
-  'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 placeholder:text-stone-400 focus:border-red-600 focus:outline-none focus:ring-2 focus:ring-red-100';
+  'w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-on-surface placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container';
 
 export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => (
   <input {...p} className={cx(inputClass, p.className)} />
@@ -94,11 +155,18 @@ export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => (
 );
 
 const tones = {
-  red: 'bg-red-100 text-red-800 ring-red-200',
-  amber: 'bg-amber-100 text-amber-800 ring-amber-200',
-  green: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
-  gray: 'bg-stone-100 text-stone-700 ring-stone-200',
-  blue: 'bg-sky-100 text-sky-800 ring-sky-200'
+  red: 'bg-primary-container text-on-primary-container ring-red-200',
+  amber: 'bg-warning-container text-on-warning-container ring-amber-200',
+  green: 'bg-success-container text-on-success-container ring-emerald-200',
+  gray: 'bg-surface-container text-on-surface-variant ring-outline-variant',
+  blue: 'bg-sky-50 text-sky-800 ring-sky-200'
+};
+const iconTones = {
+  red: 'bg-primary-container text-primary',
+  amber: 'bg-warning-container text-warning',
+  green: 'bg-success-container text-success',
+  gray: 'bg-surface-container text-on-surface-variant',
+  blue: 'bg-sky-50 text-sky-700'
 };
 export type Tone = keyof typeof tones;
 
@@ -106,7 +174,7 @@ export function Badge({ tone = 'gray', children }: { tone?: Tone; children: Reac
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
         tones[tone]
       )}
     >
@@ -151,8 +219,8 @@ export function BloodType({ type, size = 'md' }: { type: string; size?: 'md' | '
     <span
       dir="ltr"
       className={cx(
-        'inline-flex items-center justify-center rounded-lg bg-red-700 font-bold text-white',
-        size === 'lg' ? 'h-12 min-w-12 px-2 text-lg' : 'h-7 min-w-9 px-1.5 text-sm'
+        'inline-flex items-center justify-center rounded-lg bg-primary font-mono font-bold text-on-primary',
+        size === 'lg' ? 'h-12 min-w-12 px-2 text-lg' : 'h-7 min-w-9 px-1.5 text-xs'
       )}
     >
       {type}
@@ -163,12 +231,20 @@ export function BloodType({ type, size = 'md' }: { type: string; size?: 'md' | '
 export function Spinner() {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-3 py-8 text-stone-500" role="status">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-stone-300 border-t-red-700" />
+    <div className="flex items-center gap-3 py-8 text-sm text-outline" role="status">
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-outline-variant border-t-primary" />
       {t('common.loading')}
     </div>
   );
 }
+
+const noticeIcon: Record<Tone, string> = {
+  red: 'error',
+  amber: 'warning',
+  green: 'check_circle',
+  gray: 'info',
+  blue: 'info'
+};
 
 export function Notice({
   tone = 'gray',
@@ -187,7 +263,10 @@ export function Notice({
       )}
       role={tone === 'red' ? 'alert' : 'status'}
     >
-      <div>{children}</div>
+      <div className="flex items-start gap-2.5">
+        <Icon name={noticeIcon[tone]} className="mt-0.5 shrink-0 text-[18px]" />
+        <div>{children}</div>
+      </div>
       {action}
     </div>
   );
@@ -213,7 +292,12 @@ export function ErrorBox({ error, onRetry }: { error: Error; onRetry?: () => voi
 
 export function Empty({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
-  return <p className="py-6 text-center text-sm text-stone-500">{children ?? t('common.none')}</p>;
+  return (
+    <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-outline">
+      <Icon name="inbox" className="text-[28px] text-slate-300" />
+      {children ?? t('common.none')}
+    </div>
+  );
 }
 
 export function PageTitle({
@@ -228,8 +312,8 @@ export function PageTitle({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-stone-600">{subtitle}</p>}
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-on-surface">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-on-surface-variant">{subtitle}</p>}
       </div>
       {actions}
     </div>

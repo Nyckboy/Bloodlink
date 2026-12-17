@@ -142,7 +142,7 @@ function CenterDashboard({ center }: { center: Center }) {
         ))}
 
         {form && (
-          <Card title={t('request.newTitle')}>
+          <Card title={t('request.newTitle')} icon="campaign">
             <NewRequestForm
               key={form.suggestionId ?? 'new'}
               prefill={form}
@@ -158,7 +158,8 @@ function CenterDashboard({ center }: { center: Center }) {
 
         <Card
           title={t('center.stock')}
-          actions={<span className="max-w-md text-xs text-stone-500">{t('forecast.hint')}</span>}
+          icon="water_drop"
+          actions={<span className="max-w-md text-xs text-slate-500">{t('forecast.hint')}</span>}
         >
           {stocks.error ? (
             <ErrorBox error={stocks.error} onRetry={stocks.reload} />
@@ -178,7 +179,7 @@ function CenterDashboard({ center }: { center: Center }) {
           )}
         </Card>
 
-        <Card title={t('center.requests')}>
+        <Card title={t('center.requests')} icon="emergency">
           {requests.error ? (
             <ErrorBox error={requests.error} onRetry={requests.reload} />
           ) : !requests.data ? (
@@ -186,12 +187,12 @@ function CenterDashboard({ center }: { center: Center }) {
           ) : requests.data.length === 0 ? (
             <Empty>{t('center.noRequests')}</Empty>
           ) : (
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-slate-100">
               {requests.data.map((r) => (
                 <li key={r.id}>
                   <Link
                     to={`/center/requests/${r.id}`}
-                    className="-mx-2 flex flex-wrap items-center gap-3 rounded-lg px-2 py-3 hover:bg-stone-50"
+                    className="-mx-2 flex flex-wrap items-center gap-3 rounded-lg px-2 py-3 hover:bg-slate-50"
                   >
                     <span className="flex gap-1">
                       {r.requiredTypes.map((b) => (
@@ -200,13 +201,13 @@ function CenterDashboard({ center }: { center: Center }) {
                     </span>
                     <StatusBadge status={r.status} />
                     {r.status === 'OPEN' && <StatusBadge status={r.urgency} />}
-                    <span className="text-sm text-stone-600">
+                    <span className="text-sm text-slate-600">
                       {t('center.progress', { donated: r.counts.donated, needed: r.unitsNeeded })}
                     </span>
-                    <span className="text-sm text-stone-500">
+                    <span className="text-sm text-slate-500">
                       · {t('center.notified', { count: r.notifiedCount })}
                     </span>
-                    <span className="ms-auto text-sm text-stone-500">{formatDateTime(r.deadline)}</span>
+                    <span className="ms-auto text-sm text-slate-500">{formatDateTime(r.deadline)}</span>
                   </Link>
                 </li>
               ))}
@@ -223,7 +224,7 @@ function CenterDashboard({ center }: { center: Center }) {
 const TILE_TONE = {
   CRITICAL: 'border-red-300 bg-red-50',
   LOW: 'border-amber-300 bg-amber-50',
-  HEALTHY: 'border-stone-200 bg-white'
+  HEALTHY: 'border-slate-200 bg-white'
 };
 
 function StockTile({
@@ -271,10 +272,10 @@ function StockTile({
         <StatusBadge status={stock.status} />
       </div>
       <p className="mt-3 text-3xl font-bold tabular-nums">
-        {stock.units} <span className="text-sm font-normal text-stone-500">{t('common.units')}</span>
+        {stock.units} <span className="text-sm font-normal text-slate-500">{t('common.units')}</span>
       </p>
       {forecast && (
-        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone-600">
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
           {t('forecast.title')} :{' '}
           {forecast.daysLeft === null ? (
             t('forecast.stable')
@@ -320,7 +321,7 @@ function StockTile({
           −
         </Button>
       </div>
-      <label className="mt-2 flex items-center gap-2 text-xs text-stone-600">
+      <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
         {t('center.threshold')}
         <Input
           type="number"
@@ -332,7 +333,7 @@ function StockTile({
           className="!w-16 !px-2 !py-0.5 text-xs"
         />
       </label>
-      {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+      {error && <p className="mt-2 text-xs text-primary">{error}</p>}
     </div>
   );
 }

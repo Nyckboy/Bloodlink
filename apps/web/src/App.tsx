@@ -12,6 +12,16 @@ import { RequestDetail } from './pages/center/RequestDetail';
 import { AdminHome } from './pages/admin/AdminHome';
 import { CommunityPage } from './pages/community/CommunityPage';
 import { CentersMap } from './pages/donor/CentersMap';
+import { ComingSoon, SoonScreen } from './pages/ComingSoon';
+
+const SOON_ROUTES: [string, Role, SoonScreen][] = [
+  ['/donor/appointments', 'DONOR', 'appointments'],
+  ['/donor/precheck', 'DONOR', 'precheck'],
+  ['/donor/impact', 'DONOR', 'impact'],
+  ['/center/checkin', 'CENTER_AGENT', 'checkin'],
+  ['/center/appointments', 'CENTER_AGENT', 'centerAppointments'],
+  ['/admin/audit', 'ADMIN', 'audit']
+];
 
 function homeFor(roles: Role[]) {
   if (roles.includes('ADMIN')) return '/admin';
@@ -89,6 +99,18 @@ export function App() {
             </RequireRole>
           }
         />
+        {/* Screens of the first web version that have no service yet */}
+        {SOON_ROUTES.map(([path, role, screen]) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <RequireRole role={role}>
+                <ComingSoon screen={screen} />
+              </RequireRole>
+            }
+          />
+        ))}
         <Route path="/no-role" element={<Notice tone="amber">{t('errors.noRole')}</Notice>} />
         <Route path="*" element={<Notice>{t('errors.notFound')}</Notice>} />
       </Routes>

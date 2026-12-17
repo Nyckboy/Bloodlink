@@ -23,7 +23,7 @@ export function CentersMap() {
         <Empty>{t('centers.empty')}</Empty>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-          <div className="h-[28rem] overflow-hidden rounded-xl border border-stone-200" dir="ltr">
+          <div className="h-[28rem] overflow-hidden rounded-xl border border-slate-200" dir="ltr">
             <MapContainer center={MOROCCO} zoom={6} className="h-full w-full" scrollWheelZoom>
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -49,11 +49,11 @@ export function CentersMap() {
             {list.map((c) => (
               <Card key={c.id}>
                 <h2 className="font-semibold">{c.name}</h2>
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-slate-600">
                   {c.address}, {c.city}
                 </p>
                 {c.openingHours && (
-                  <p className="text-sm text-stone-600">
+                  <p className="text-sm text-slate-600">
                     {t('centers.hours')} : {c.openingHours}
                   </p>
                 )}
@@ -64,7 +64,7 @@ export function CentersMap() {
                     </a>
                   )}
                   <a
-                    className="font-medium text-red-700 underline"
+                    className="font-medium text-primary underline"
                     target="_blank"
                     rel="noreferrer"
                     href={directions(c)}

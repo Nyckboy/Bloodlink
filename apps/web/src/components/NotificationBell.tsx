@@ -5,7 +5,7 @@ import { api, AppNotification } from '../lib/api';
 import { useRealtime } from '../lib/realtime';
 import { disablePush, enablePush, pushEnabled, pushSupported } from '../lib/push';
 import { formatDate, formatDateTime } from '../lib/format';
-import { Button } from './ui';
+import { Icon, Button } from './ui';
 
 /** Texts come from the type + params, so a notification follows the app language. */
 export function useNotificationText() {
@@ -107,39 +107,30 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative rounded-lg p-2 text-stone-700 hover:bg-stone-100"
+        className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container-low"
         aria-label={t('notifications.open')}
         aria-expanded={open}
       >
-        <svg
-          viewBox="0 0 24 24"
-          className="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden="true"
-        >
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
+        <Icon name="notifications" className="text-[20px]" />
         {unread > 0 && (
-          <span className="absolute -end-0.5 -top-0.5 min-w-5 rounded-full bg-red-700 px-1 text-center text-xs font-semibold text-white">
+          <span className="absolute -end-0.5 -top-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] font-semibold text-on-primary">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
       {open && (
-        <div className="absolute end-0 z-[1100] mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
-            <h2 className="font-semibold">{t('notifications.title')}</h2>
+        <div className="absolute end-0 z-[1100] mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-outline-variant bg-surface shadow-xl">
+          <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-4 py-3">
+            <h2 className="text-sm font-bold">{t('notifications.title')}</h2>
             {unread > 0 && (
-              <button type="button" onClick={markAll} className="text-sm text-red-700 hover:underline">
+              <button type="button" onClick={markAll} className="text-sm text-primary hover:underline">
                 {t('notifications.markAll')}
               </button>
             )}
           </div>
           <ul className="max-h-96 overflow-y-auto">
             {items.length === 0 && (
-              <li className="px-4 py-6 text-center text-sm text-stone-500">{t('notifications.empty')}</li>
+              <li className="px-4 py-6 text-center text-sm text-slate-500">{t('notifications.empty')}</li>
             )}
             {items.map((n) => {
               const { title, body } = text(n);
@@ -148,19 +139,19 @@ export function NotificationBell() {
                   <button
                     type="button"
                     onClick={() => openItem(n)}
-                    className={`block w-full px-4 py-3 text-start hover:bg-stone-50 ${n.readAt ? '' : 'bg-red-50/60'}`}
+                    className={`block w-full px-4 py-3 text-start hover:bg-slate-50 ${n.readAt ? '' : 'bg-red-50/60'}`}
                   >
                     <span className="flex items-start gap-2">
                       {!n.readAt && (
                         <span
-                          className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-700"
+                          className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"
                           aria-hidden="true"
                         />
                       )}
                       <span>
                         <span className="block text-sm font-medium">{title}</span>
-                        <span className="block text-sm text-stone-600">{body}</span>
-                        <span className="block text-xs text-stone-400">{formatDateTime(n.createdAt)}</span>
+                        <span className="block text-sm text-slate-600">{body}</span>
+                        <span className="block text-xs text-slate-400">{formatDateTime(n.createdAt)}</span>
                       </span>
                     </span>
                   </button>
@@ -168,11 +159,11 @@ export function NotificationBell() {
               );
             })}
           </ul>
-          <div className="border-t border-stone-100 px-4 py-3 text-sm">
+          <div className="border-t border-outline-variant bg-surface-container-low px-4 py-3 text-sm">
             {push === 'unsupported' && (
-              <span className="text-stone-500">{t('notifications.pushUnsupported')}</span>
+              <span className="text-slate-500">{t('notifications.pushUnsupported')}</span>
             )}
-            {push === 'denied' && <span className="text-stone-500">{t('notifications.pushDenied')}</span>}
+            {push === 'denied' && <span className="text-slate-500">{t('notifications.pushDenied')}</span>}
             {push === 'off' && (
               <Button size="sm" variant="secondary" onClick={togglePush}>
                 {t('notifications.enablePush')}
