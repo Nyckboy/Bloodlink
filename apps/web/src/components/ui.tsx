@@ -62,32 +62,69 @@ export function Button({
 
 export function Card({
   title,
+  subtitle,
   icon,
   actions,
   children,
-  className
+  className,
+  flush
 }: {
   title?: ReactNode;
+  subtitle?: ReactNode;
   icon?: string;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Body without padding (tables, lists with their own rows), header separated by a line. */
+  flush?: boolean;
 }) {
-  return (
-    <section className={cx('rounded-xl border border-outline-variant bg-surface p-5', className)}>
-      {(title || actions) && (
-        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          {title && (
-            <h2 className="flex items-center gap-2 font-display text-base font-bold text-on-surface">
-              {icon && <Icon name={icon} className="text-[20px] text-primary" />}
-              {title}
-            </h2>
-          )}
-          {actions}
-        </header>
+  const header = (title || actions) && (
+    <header
+      className={cx(
+        'flex flex-wrap items-start justify-between gap-3',
+        flush ? 'border-b border-outline-variant px-5 py-4' : 'mb-4'
       )}
+    >
+      <div className="min-w-0">
+        {title && (
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-on-surface">
+            {icon && <Icon name={icon} className="text-[20px] text-primary" />}
+            {title}
+          </h2>
+        )}
+        {subtitle && <p className="mt-0.5 text-xs text-on-surface-variant">{subtitle}</p>}
+      </div>
+      {actions}
+    </header>
+  );
+  return (
+    <section
+      className={cx(
+        'rounded-xl border border-outline-variant bg-surface',
+        flush ? 'overflow-hidden' : 'p-5',
+        className
+      )}
+    >
+      {header}
       {children}
     </section>
+  );
+}
+
+/** Progress bar (value and max in the same unit). */
+export function Progress({ value, max, tone = 'red' }: { value: number; max: number; tone?: Tone }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  const color = {
+    red: 'bg-primary',
+    amber: 'bg-warning',
+    green: 'bg-success',
+    gray: 'bg-outline',
+    blue: 'bg-sky-500'
+  }[tone];
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-surface-container" dir="ltr">
+      <div className={cx('h-full rounded-full', color)} style={{ width: `${pct}%` }} />
+    </div>
   );
 }
 

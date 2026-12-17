@@ -75,8 +75,12 @@ services:
       KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
       KC_HEALTH_ENABLED: 'true'
+      # BloodLink login theme: demo accounts under the login form (dev only) and the site link
+      BL_DEMO_LOGIN: ${BL_DEMO_LOGIN:-true}
+      BL_SITE_URL: ${BL_SITE_URL:-http://localhost:5173}
     volumes:
       - ./keycloak/realm-bloodlink.json:/opt/keycloak/data/import/realm-bloodlink.json:ro
+      - ./keycloak/themes/bloodlink:/opt/keycloak/themes/bloodlink:ro
     ports: ['8080:8080']
     depends_on:
       postgres: { condition: service_healthy }

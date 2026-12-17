@@ -497,6 +497,87 @@ const fr = {
       ]
     }
   },
+  ui: {
+    legal:
+      'Le don de sang au Maroc est volontaire et gratuit (loi 03-94) : ne payez jamais et n’acceptez jamais d’argent. BloodLink fait une présélection : l’aptitude finale est décidée par le médecin du centre.',
+    needBlood: {
+      title: 'Besoin de sang pour vous ou un proche ?',
+      text: 'Tout membre peut publier une demande, sans attendre un centre. Les donneurs compatibles proches sont alertés, et votre numéro n’est montré qu’à ceux qui acceptent. Le don est toujours gratuit : signalez toute demande d’argent.',
+      button: 'J’ai besoin de sang'
+    },
+    donor: {
+      lastDonation: 'Dernier don : {{date}}',
+      noDonation: 'Aucun don enregistré',
+      rule: 'Règle : {{interval}} jours entre deux dons, {{max}} dons maximum sur 12 mois.',
+      alertsFor: 'Alertes pour le groupe {{type}} dans un rayon de {{km}} km.',
+      availableFor: 'Disponible pour les alertes',
+      alertsSubtitle:
+        'Seules les demandes compatibles avec votre groupe, dans votre rayon, apparaissent ici.',
+      deadline: 'Avant le {{date}}',
+      privacy: 'Position exacte confidentielle (loi 09-08)',
+      impactTitle: 'Votre impact',
+      impactText: 'Chaque don confirmé par un centre est compté ici.',
+      statDonations: 'Dons',
+      statLitres: 'Litres donnés',
+      statLives: 'Patients aidés (jusqu’à)',
+      statNext: 'Prochain don',
+      now: 'Maintenant',
+      badgesLink: 'Badges et carte à partager',
+      historySubtitle: '{{count}} don(s) vérifié(s) par un centre',
+      verified: 'Vérifié',
+      open: 'Ouvrir'
+    },
+    center: {
+      stockTitle: 'Stock ABO/Rh en direct',
+      stockSubtitle:
+        'Stock en temps réel comparé à votre seuil. Sous le seuil, une demande préremplie vous est proposée.',
+      pct: '{{pct}} % du seuil ({{threshold}} poches)',
+      above: 'Au-dessus du seuil de {{threshold}}',
+      prefill: 'Créer une demande préremplie',
+      requestsSubtitle:
+        'Suivez les donneurs alertés, les acceptations en direct, et confirmez les dons sur place.',
+      cols: {
+        types: 'Groupe',
+        urgency: 'Urgence',
+        deadline: 'Échéance',
+        notified: 'Donneurs alertés',
+        progress: 'Dons / besoin',
+        action: 'Action'
+      },
+      follow: 'Suivre',
+      notified: '{{count}} alerté(s)',
+      units: '{{done}} / {{needed}} poches',
+      checkinText: 'Saisissez ou scannez le code de la carte donneur (ex. BL00001).',
+      find: 'Rechercher',
+      codePlaceholder: 'BL00001',
+      appointmentsText: 'Les créneaux réservés par les donneurs apparaîtront ici.'
+    },
+    admin: {
+      kpiVerified: 'Centres vérifiés',
+      kpiPending: 'Centres à valider',
+      kpiHealth: 'Santé du stock national',
+      kpiHealthHint: 'Moyenne des 8 groupes, en % du seuil',
+      kpiBelow: 'Groupes sous le seuil',
+      kpiBelowHint: 'sur 8 groupes sanguins',
+      nationalSubtitle: 'Stock de chaque groupe en pourcentage du seuil minimal',
+      target: 'Seuil : 100 %',
+      regionalTitle: 'Santé des réserves par centre',
+      regionalSubtitle: 'Couverture du stock de chaque centre par rapport à ses seuils',
+      validationSubtitle:
+        'Vérifiez les hôpitaux et les CRTS avant de leur permettre d’alerter des donneurs (UC6).',
+      cols: {
+        name: 'Centre / hôpital',
+        address: 'Adresse',
+        gps: 'Coordonnées GPS',
+        status: 'Statut',
+        actions: 'Actions'
+      },
+      processed: 'Traité',
+      auditText:
+        'Journal des inscriptions, mouvements de stock, alertes, dons et validations, exportable en CSV.',
+      open: 'Ouvrir'
+    }
+  },
   errors: {
     notFound: 'Page introuvable',
     noRole: 'Votre compte n’a pas encore de rôle. Contactez un administrateur.'

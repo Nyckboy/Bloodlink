@@ -3,6 +3,7 @@
   "displayName": "BloodLink",
   "enabled": true,
   "sslRequired": "external",
+  "loginTheme": "bloodlink",
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,

@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, CommunityWithAnswers, FeedItem, ReportReason } from '../../lib/api';
@@ -25,7 +26,9 @@ const directions = (lat: number, lng: number) =>
 
 export function CommunityPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('feed');
+  const [params] = useSearchParams();
+  const initial = params.get('tab');
+  const [tab, setTab] = useState<Tab>(initial === 'mine' || initial === 'new' ? initial : 'feed');
   const [message, setMessage] = useState<string | null>(null);
 
   return (
@@ -34,7 +37,10 @@ export function CommunityPage() {
       <div className="mb-4">
         <Notice tone="amber">{t('community.legal')}</Notice>
       </div>
-      <div className="mb-6 flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
+      <div
+        className="mb-6 flex gap-1 rounded-xl border border-outline-variant bg-surface-container p-1"
+        role="tablist"
+      >
         {(['feed', 'mine', 'new'] as Tab[]).map((k) => (
           <button
             key={k}
@@ -45,7 +51,7 @@ export function CommunityPage() {
               setTab(k);
               setMessage(null);
             }}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${tab === k ? 'bg-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${tab === k ? 'bg-surface font-semibold text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}
           >
             {t(`community.tabs.${k}`)}
           </button>

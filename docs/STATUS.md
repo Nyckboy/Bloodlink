@@ -27,11 +27,22 @@ Teammate Adano's v2 features (community requests, Moroccan rules, shortage forec
 | notification-service | MongoDB inbox, live updates (N-02), web push with VAPID (free, no Firebase), email via SMTP (N-01), FR/AR texts |
 | Web app | Donor, centre agent and admin screens; notifications bell; community page; centres map; French and Arabic (right to left) |
 | Web design | Design of the first web version ported to React: red theme, Plus Jakarta Sans / Instrument Sans, Material Symbols icons, sidebar per role, full landing page (FR/AR) |
+| Login and sign-up pages | Keycloak theme `bloodlink` (infra/keycloak/themes): same design, tabs Se connecter / Créer un compte, FR/AR/EN, quick demo login (dev only, `BL_DEMO_LOGIN`) |
 | Dev data | `npm run seed:dev`: verified centre CRTS Casablanca-Settat with stock and 28 days of history, its agent, a donor 2 km away |
 
 ## To do
 
 Take an item by writing your name next to it in your pull request (or tell the team).
+
+### Keycloak theme on an existing database
+
+The realm import only runs on the first start. If your Keycloak was created before this theme, run once:
+
+```
+docker compose -f infra/docker-compose.yml up -d keycloak
+docker exec bloodlink-keycloak-1 /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password <KEYCLOAK_ADMIN_PASSWORD>
+docker exec bloodlink-keycloak-1 /opt/keycloak/bin/kcadm.sh update realms/bloodlink -s loginTheme=bloodlink
+```
 
 ### Placeholder screens (in the menu, marked "Bientôt", no service yet)
 

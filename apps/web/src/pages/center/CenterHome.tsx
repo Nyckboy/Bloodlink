@@ -18,14 +18,18 @@ import {
   BloodType,
   Button,
   Card,
+  cx,
   Empty,
   ErrorBox,
+  Icon,
   Input,
   Notice,
   PageTitle,
+  Progress,
   Spinner,
   StatusBadge
 } from '../../components/ui';
+import { NeedBloodBanner } from '../../components/NeedBloodBanner';
 import { CenterRegister } from './CenterRegister';
 import { NewRequestForm, Prefill } from './NewRequestForm';
 import { CenterCommunity } from './CenterCommunity';
@@ -156,85 +160,187 @@ function CenterDashboard({ center }: { center: Center }) {
           </Card>
         )}
 
-        <Card
-          title={t('center.stock')}
-          icon="water_drop"
-          actions={<span className="max-w-md text-xs text-slate-500">{t('forecast.hint')}</span>}
-        >
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-on-surface">
+                <Icon name="water_drop" className="text-[22px] text-primary" />
+                {t('ui.center.stockTitle')}
+              </h2>
+              <p className="text-xs text-on-surface-variant">{t('ui.center.stockSubtitle')}</p>
+            </div>
+            <div className="flex gap-4 text-xs font-medium text-on-surface-variant">
+              {(['HEALTHY', 'LOW', 'CRITICAL'] as const).map((k) => (
+                <span key={k} className="flex items-center gap-1.5">
+                  <span className={cx('h-2.5 w-2.5 rounded-full', DOT[k])} />
+                  {t(`status.${k}`)}
+                </span>
+              ))}
+            </div>
+          </div>
           {stocks.error ? (
             <ErrorBox error={stocks.error} onRetry={stocks.reload} />
           ) : !stocks.data ? (
             <Spinner />
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {stocks.data.map((s) => (
                 <StockTile
                   key={s.bloodType}
                   stock={s}
                   forecast={forecast.data?.find((f) => f.bloodType === s.bloodType)}
                   onChanged={afterStockChange}
+                  onPrefill={() =>
+                    setForm({
+                      requiredTypes: [s.bloodType],
+                      unitsNeeded: Math.max(1, s.minThreshold - s.units),
+                      urgency: s.status === 'CRITICAL' ? 'CRITICAL' : 'HIGH'
+                    })
+                  }
                 />
               ))}
             </div>
           )}
-        </Card>
+        </section>
 
-        <Card title={t('center.requests')} icon="emergency">
+        <div className="grid gap-6 lg:grid-cols-5">
+          <Card
+            title={t('soon.checkin.title')}
+            subtitle={t('ui.center.checkinText')}
+            icon="qr_code_scanner"
+            className="lg:col-span-2"
+            actions={<SoonPill />}
+          >
+            <div className="flex gap-2">
+              <Input disabled placeholder={t('ui.center.codePlaceholder')} className="font-mono" />
+              <Link to="/center/checkin">
+                <Button variant="dark">{t('ui.center.find')}</Button>
+              </Link>
+            </div>
+          </Card>
+          <Card
+            title={t('soon.centerAppointments.title')}
+            subtitle={t('ui.center.appointmentsText')}
+            icon="event"
+            className="lg:col-span-3"
+            actions={<SoonPill />}
+          >
+            <Link to="/center/appointments" className="text-sm font-semibold text-primary hover:underline">
+              {t('ui.donor.open')} →
+            </Link>
+          </Card>
+        </div>
+
+        <Card
+          flush
+          title={t('center.requests')}
+          subtitle={t('ui.center.requestsSubtitle')}
+          icon="emergency"
+          actions={
+            !form && (
+              <Button
+                size="sm"
+                onClick={() => setForm({ requiredTypes: [], unitsNeeded: 2, urgency: 'HIGH' })}
+              >
+                <Icon name="add" className="text-[16px]" />
+                {t('center.newRequest')}
+              </Button>
+            )
+          }
+        >
           {requests.error ? (
-            <ErrorBox error={requests.error} onRetry={requests.reload} />
+            <div className="p-5">
+              <ErrorBox error={requests.error} onRetry={requests.reload} />
+            </div>
           ) : !requests.data ? (
             <Spinner />
           ) : requests.data.length === 0 ? (
             <Empty>{t('center.noRequests')}</Empty>
           ) : (
-            <ul className="divide-y divide-slate-100">
-              {requests.data.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    to={`/center/requests/${r.id}`}
-                    className="-mx-2 flex flex-wrap items-center gap-3 rounded-lg px-2 py-3 hover:bg-slate-50"
-                  >
-                    <span className="flex gap-1">
-                      {r.requiredTypes.map((b) => (
-                        <BloodType key={b} type={b} />
-                      ))}
-                    </span>
-                    <StatusBadge status={r.status} />
-                    {r.status === 'OPEN' && <StatusBadge status={r.urgency} />}
-                    <span className="text-sm text-slate-600">
-                      {t('center.progress', { donated: r.counts.donated, needed: r.unitsNeeded })}
-                    </span>
-                    <span className="text-sm text-slate-500">
-                      · {t('center.notified', { count: r.notifiedCount })}
-                    </span>
-                    <span className="ms-auto text-sm text-slate-500">{formatDateTime(r.deadline)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-sm">
+                <thead className="bg-surface-container-low text-xs font-semibold text-on-surface-variant uppercase">
+                  <tr>
+                    <th className="px-5 py-3 text-start">{t('ui.center.cols.types')}</th>
+                    <th className="px-3 py-3 text-start">{t('ui.center.cols.urgency')}</th>
+                    <th className="px-3 py-3 text-start">{t('ui.center.cols.deadline')}</th>
+                    <th className="px-3 py-3 text-start">{t('ui.center.cols.notified')}</th>
+                    <th className="px-3 py-3 text-start">{t('ui.center.cols.progress')}</th>
+                    <th className="px-5 py-3 text-end">{t('ui.center.cols.action')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {requests.data.map((r) => (
+                    <tr key={r.id} className="hover:bg-surface-container-low">
+                      <td className="px-5 py-3">
+                        <span className="flex gap-1">
+                          {r.requiredTypes.map((b) => (
+                            <BloodType key={b} type={b} />
+                          ))}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <StatusBadge status={r.status === 'OPEN' ? r.urgency : r.status} />
+                      </td>
+                      <td className="px-3 py-3 font-mono text-xs whitespace-nowrap">
+                        {formatDateTime(r.deadline)}
+                      </td>
+                      <td className="px-3 py-3 text-on-surface-variant">
+                        {t('ui.center.notified', { count: r.notifiedCount })}
+                      </td>
+                      <td className="w-48 px-3 py-3">
+                        <p className="mb-1 text-xs font-semibold">
+                          {t('ui.center.units', { done: r.counts.donated, needed: r.unitsNeeded })}
+                        </p>
+                        <Progress value={r.counts.donated} max={r.unitsNeeded} tone="green" />
+                      </td>
+                      <td className="px-5 py-3 text-end">
+                        <Link to={`/center/requests/${r.id}`}>
+                          <Button size="sm" variant="dark">
+                            {t('ui.center.follow')}
+                            {r.counts.accepted > 0 && ` (${r.counts.accepted})`}
+                          </Button>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
 
         <CenterCommunity />
+
+        <NeedBloodBanner />
       </div>
     </>
   );
 }
 
-const TILE_TONE = {
-  CRITICAL: 'border-red-300 bg-red-50',
-  LOW: 'border-amber-300 bg-amber-50',
-  HEALTHY: 'border-slate-200 bg-white'
-};
+const DOT = { CRITICAL: 'bg-primary', LOW: 'bg-warning', HEALTHY: 'bg-success' };
+const TAG = { CRITICAL: 'bg-primary', LOW: 'bg-warning', HEALTHY: 'bg-secondary' };
+const BAR_TONE = { CRITICAL: 'red', LOW: 'amber', HEALTHY: 'green' } as const;
+
+function SoonPill() {
+  const { t } = useTranslation();
+  return (
+    <span className="rounded-full bg-warning-container px-2.5 py-0.5 text-xs font-semibold text-on-warning-container">
+      {t('soon.short')}
+    </span>
+  );
+}
 
 function StockTile({
   stock,
   forecast,
-  onChanged
+  onChanged,
+  onPrefill
 }: {
   stock: Stock;
   forecast?: ForecastRow;
   onChanged: (lowAlert: boolean) => Promise<void>;
+  onPrefill: () => void;
 }) {
   const { t } = useTranslation();
   const [qty, setQty] = useState('1');
@@ -265,75 +371,103 @@ function StockTile({
       minThreshold: Number(threshold)
     });
 
+  const pct = Math.round((stock.units / Math.max(1, stock.minThreshold)) * 100);
   return (
-    <div className={`rounded-xl border p-4 ${TILE_TONE[stock.status]}`}>
+    <div className="flex flex-col rounded-xl border border-outline-variant bg-surface p-4">
       <div className="flex items-start justify-between">
-        <BloodType type={stock.bloodType} size="lg" />
+        <span
+          className={cx('rounded-md px-2 py-1 font-mono text-sm font-bold text-white', TAG[stock.status])}
+          dir="ltr"
+        >
+          {stock.bloodType}
+        </span>
         <StatusBadge status={stock.status} />
       </div>
-      <p className="mt-3 text-3xl font-bold tabular-nums">
-        {stock.units} <span className="text-sm font-normal text-slate-500">{t('common.units')}</span>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <p className="font-display text-3xl font-extrabold whitespace-nowrap tabular-nums">
+          {stock.units}{' '}
+          <span className="text-sm font-normal text-on-surface-variant">{t('common.units')}</span>
+        </p>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={busy || stock.units === 0}
+            onClick={() => move(-1)}
+            title={t('center.remove')}
+            aria-label={t('center.remove')}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-outline-variant hover:bg-surface-container disabled:opacity-40"
+          >
+            <Icon name="remove" className="text-[16px]" />
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => move(1)}
+            title={t('center.add')}
+            aria-label={t('center.add')}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-outline-variant hover:bg-surface-container disabled:opacity-40"
+          >
+            <Icon name="add" className="text-[16px]" />
+          </button>
+        </div>
+      </div>
+      <div className="mt-2">
+        <Progress value={stock.units} max={stock.minThreshold * 2} tone={BAR_TONE[stock.status]} />
+      </div>
+      <p className="mt-2 text-xs text-on-surface-variant">
+        {t('ui.center.pct', { pct, threshold: stock.minThreshold })}
       </p>
       {forecast && (
-        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-          {t('forecast.title')} :{' '}
-          {forecast.daysLeft === null ? (
-            t('forecast.stable')
-          ) : (
-            <>
-              <StatusBadge status={forecast.status} />
-              <span>{t('forecast.daysLeft', { count: forecast.daysLeft })}</span>
-              <span>· {t('forecast.perDay', { count: forecast.dailyNeed })}</span>
-            </>
+        <p
+          className={cx(
+            'mt-0.5 flex items-center gap-1 text-xs',
+            forecast.status === 'SHORTAGE_SOON' ? 'font-semibold text-primary' : 'text-on-surface-variant'
           )}
+        >
+          <Icon name={forecast.daysLeft === null ? 'trending_flat' : 'schedule'} className="text-[14px]" />
+          {forecast.daysLeft === null
+            ? t('forecast.stable')
+            : `${t('forecast.daysLeft', { count: forecast.daysLeft })} · ${t('forecast.perDay', { count: forecast.dailyNeed })}`}
         </p>
       )}
-      <div className="mt-3 flex items-center gap-1.5">
-        <Input
-          aria-label={t('center.quantity')}
-          type="number"
-          min={1}
-          max={500}
-          value={qty}
-          onChange={(e) => setQty(e.target.value)}
-          className="!w-16 !px-2 !py-1 text-sm"
-        />
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => move(1)}
-          title={t('center.add')}
-          className="!px-3 text-base"
-          aria-label={t('center.add')}
-        >
-          +
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy || stock.units === 0}
-          onClick={() => move(-1)}
-          title={t('center.remove')}
-          className="!px-3 text-base"
-          aria-label={t('center.remove')}
-        >
-          −
-        </Button>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-surface-variant">
+        <label className="flex items-center gap-1.5">
+          {t('center.quantity')}
+          <Input
+            aria-label={t('center.quantity')}
+            type="number"
+            min={1}
+            max={500}
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+            className="!w-12 !px-2 !py-0.5 text-xs"
+          />
+        </label>
+        <label className="flex items-center gap-1.5">
+          {t('center.threshold')}
+          <Input
+            type="number"
+            min={0}
+            max={1000}
+            value={threshold}
+            onChange={(e) => setThreshold(e.target.value)}
+            onBlur={saveThreshold}
+            className="!w-14 !px-2 !py-0.5 text-xs"
+          />
+        </label>
       </div>
-      <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
-        {t('center.threshold')}
-        <Input
-          type="number"
-          min={0}
-          max={1000}
-          value={threshold}
-          onChange={(e) => setThreshold(e.target.value)}
-          onBlur={saveThreshold}
-          className="!w-16 !px-2 !py-0.5 text-xs"
-        />
-      </label>
       {error && <p className="mt-2 text-xs text-primary">{error}</p>}
+      <div className="mt-auto pt-3">
+        {stock.status === 'HEALTHY' ? (
+          <p className="rounded-lg bg-success-container py-2 text-center text-xs font-semibold text-on-success-container">
+            {t('ui.center.above', { threshold: stock.minThreshold })}
+          </p>
+        ) : (
+          <Button size="sm" className="w-full" onClick={onPrefill}>
+            {t('ui.center.prefill')}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
